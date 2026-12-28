@@ -8,9 +8,13 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 #trade{background:#e2ece8;color:#184c49;padding:10px 13px;margin:0 0 12px;border-left:3px solid #22695f;font-size:14px}
 #cuts,#hits{overflow-wrap:anywhere;font-size:14px;margin:4px 0}
 #hits{color:#873722;max-height:9em;overflow:auto}
-#trial{font-size:13px;padding:5px 10px;margin-top:6px}section,aside{min-width:0}
+#trial,#proof{font-size:13px;padding:5px 10px;margin-top:6px}section,aside{min-width:0}
+#investigate{border:1px solid #cad6cd;background:#fffdf8;padding:11px 13px;margin:0 0 12px;border-radius:8px;font-size:14px}
+#investigate button{font-size:14px;padding:5px 9px}
+#limitText{margin-top:7px;line-height:1.65;color:#214b49;overflow-wrap:anywhere}
+#investigate small{display:block;margin-top:6px}
 @media(max-width:750px){main{grid-template-columns:1fr;gap:15px}main,header,footer{padding-left:14px;padding-right:14px}.desk{padding:10px}.metrics b{font-size:20px}#poster{max-height:40vh}header small{max-width:45%}}
-@media print{body{background:white}header,main,footer{display:none}#prints{display:block}#prints svg{display:block;break-after:page;overflow:hidden}#prints svg:last-child{break-after:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{body{background:white}header,main,footer{display:none}#prints{display:block}#prints>svg{display:block;break-after:page;overflow:hidden}#prints>svg:last-child{break-after:auto}#prints:empty::before{display:block;margin:22mm;content:"请取消打印。先检查输入是否有效、方案是否在 60 张以内。"}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style><style id="size"></style>
 <header><strong>MoonSeam</strong><small>限额加纸预览　/　海报分张打印　/　离线使用</small></header>
 <main><aside><h1>把拼缝移开一点</h1>
@@ -22,6 +26,7 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 <div class="pair"><label>裁切余量（mm）<input id="pad" type="number" min="0" max="50" step="1" value="0"></label><label>最多加几张<input id="budget" type="number" min="0" max="20" step="1" value="0"></label></div>
 <small>余量 0–50 mm。加纸限额 0–20 张。仅「优化拼缝」保证加纸时降低穿越代价。</small>
 <button id="trial">试算 8 mm 余量，最多加 2 张</button>
+<button id="proof">载入双页试印图 · A4 竖向</button>
 <h2>保护区域</h2>
 <small>在右图拖出矩形，或每行输入左边距、上边距、宽、高、权重。余量向四周扩展保护框，每次穿过按权重计分。</small>
 <textarea id="boxes" aria-label="保护框坐标" rows="3" spellcheck="false">215 43 50 50 8
@@ -34,6 +39,11 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 <div class="row"><button id="csv">导出坐标</button><button id="ruler">校准页</button><button id="print" class="dark">打印分张</button></div></div>
 <div aria-live="polite" class="metrics"><span>纸张布局<b id="layout">—</b></span><span>加权穿越代价<b id="cost">—</b></span><span>水平、垂直偏移（mm）<b id="xy">—</b></span></div>
 <div id="trade" aria-live="polite"></div>
+<div id="investigate">
+<div class="row"><b>不穿框，最多能留几毫米？</b><button id="findLimit">计算余量上限</button><button id="applyLimit" hidden>采用上限</button></div>
+<div id="limitText" role="status"></div>
+<small>按优化拼缝重新布局，比较最少用纸和当前加纸限额。只看拼缝中线，允许贴边。结果不代表设备精度或整条重叠带都能避开保护框。</small>
+</div>
 <div class="desk"><svg xmlns="http://www.w3.org/2000/svg" id="poster" aria-label="海报与拼缝预览"></svg></div>
 <div class="hint" id="status"></div>
 <div id="cuts"></div>
@@ -47,9 +57,55 @@ const mod={exports:{}};(function(module,exports){
 @@JS@@
 })(mod,mod.exports);
 const $=s=>document.getElementById(s),txt=(i,v)=>{$(i).textContent=v},num=i=>$(i).valueAsNumber;
-let sample=true,url='',mode='opt',active=null,anchor=null,ratio=0;
+let sample=true,proof=false,url='',mode='opt',active=null,anchor=null,ratio=0,limit=null;
 const art='<rect width="480" height="330" fill="#f5e6c9"/><circle cx="240" cy="68" r="23" fill="#d55730"/><path fill="#b3c6bc" d="M0 142L83 92 163 136 240 113 322 61 480 170V330H0Z"/><path fill="#557f7c" d="M0 116L139 201 291 126 370 151 480 94V330H0Z"/><path fill="#164954" d="M0 238L87 203 195 242 312 207 382 175 480 183V330H0Z"/><path fill="#eab371" d="M361 192Q313 215 335 229T275 258Q249 272 301 330H369Q263 273 311 260T350 226Q332 208 361 192"/><g font-family="Arial,sans-serif" fill="#173e43"><text x="27" y="37" font-size="11" letter-spacing="3">FIELD NOTES    /    03</text><rect x="36" y="153" width="126" height="24" fill="#f5e6c9"/><text x="43" y="171" font-weight="700" font-size="18" letter-spacing="3">HIGHLAND</text><text x="26" y="309" fill="#eee5ca" font-size="10" letter-spacing="2">SILHOUETTES OF THE RIDGE</text></g>';
-function artwork(r){return sample?'<g transform="scale('+(r.w/480)+' '+(r.h/330)+')">'+art+'</g>':'<image href="'+url+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/>'}
+function artwork(r){
+ if(!sample)return '<image href="'+url+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/>';
+ const [w,h,content]=proof?[350,227,proofArtwork()]:[480,330,art];
+ return '<g transform="scale('+(r.w/w)+' '+(r.h/h)+')">'+content+'</g>';
+}
+// Ink-saving registration chart. All geometry is in artwork millimetres.
+// The protected mark is entirely inside [170,180] x [106,121].
+function proofArtwork(){
+ let s='';
+ function line(a,b,x,y,k=.22){s+='<line x1="'+a+'" y1="'+b+'" x2="'+x+'" y2="'+y+'" stroke="#183d40" stroke-width="'+k+'"/>'}
+ function circle(x,y,r){s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#183d40" stroke-width=".22"/>'}
+ function label(x,y,h,t){s+='<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+h+'" fill="#183d40">'+t+'</text>'}
+ for(const x of [6,344])for(const y of [6,221]){
+   line(x,y,x+(x===6?7:-7),y);line(x,y,x,y+(y===6?7:-7));
+ }
+ label(16,19,5,'MoonSeam   /   01');label(16,31,4,'350 x 227 mm     /     10 mm overlap');
+ label(214,19,5,'MoonSeam   /   02');label(214,31,4,'Two A4 sheets     /     100%');
+ for(const y of [24,203]){
+   line(175,y,195,y);line(185,y-7,185,y+7);
+   circle(185,y,2);circle(185,y,4);
+ }
+ for(const x of [24,265]){
+   line(x,55,x+50,55,.32);line(x,55,x,105,.32);
+   for(let j=0;j<=50;j+=5){
+     const tick=j%10===0?3:1.5;
+     line(x+j,55-tick,x+j,55+tick);
+     line(x-tick,55+j,x+tick,55+j);
+   }
+   label(x+13,48,4,'X   50 mm');label(x+6,83,4,'Y   50 mm');
+ }
+ // Three diagonals and a baseline expose gaps and vertical misregistration.
+ for(let i=0;i<3;i++)line(146,65+6*i,224,104+6*i);
+ line(12,139,338,139,.32);
+ for(let j=0;j<=300;j+=5){
+   const x=j+25;line(x,139,x,139-(j%50===0?6:j%10===0?3:1.5));
+   if(j%50===0)label(x-2,146,3.5,String(j));
+ }
+ line(171,120,171,107,1);line(171,107,175,114,1);line(175,114,179,107,1);line(179,107,179,120,1);
+ label(105,116,4,'Protected mark');line(140,114,165,114);
+ label(202,124,4,'5 mm test  /  X = 185 mm');line(186,123,199,123);
+ for(let i=0;i<4;i++){
+   const y=165+8*i;
+   line(120,y,179,y);line(179,y,191,y+4);line(191,y+4,248,y+4);
+ }
+ label(16,205,4,'Align both targets.');label(241,205,4,'Check all four traces.');
+ return s;
+}
 function request(){
  let [pw,ph]=$('sheet').value.split(',').map(Number);
  if($('dir').value==='swap')[pw,ph]=[ph,pw];
@@ -58,10 +114,13 @@ function request(){
 }
 function plan(){
  active=null;anchor=null;$('prints').replaceChildren();$('warn').textContent='';
+ limit=null;$('applyLimit').hidden=true;txt('limitText','');
  const r=request(),padding=num('pad'),budget=num('budget'),payload=JSON.stringify(r);
  const best=JSON.parse(mod.exports.plan_with_budget(payload,padding,budget));
  const base=best.ok&&budget>0?JSON.parse(mod.exports.plan_with_clearance(payload,padding)):best;
  const p=mode==='minimum'?base:best;
+ $('findLimit').disabled=!p.ok||!r.boxes.length;
+ if(p.ok&&!r.boxes.length)txt('limitText','先画出要保护的区域。');
  for(let k of ['csv','ruler','print'])$(k).disabled=!p.ok;
  for(const key of ['opt','minimum','center'])$(key).setAttribute('aria-pressed',String(mode===key));
  if(!p.ok){for(let k of ['layout','xy','cost','status','trade','cuts','hits'])txt(k,'—');$('poster').replaceChildren();$('coords').replaceChildren();txt('warn',({BUDGET:'加纸限额应为 0 到 20 之间的整数张数。',CLEARANCE:'裁切余量应为 0 到 50 之间的整数毫米。',BOX:'检查矩形是否越界或权重超出 1–1000。',BOXES:'最多 256 个框。',PAGES:'超过 400 页，请调整尺寸。',OVERLAP:'重叠必须小于可打印短边。',MARGIN:'留白过大或为负。'})[p.error]||'请检查正整数尺寸及每行五个整数。');return}
@@ -101,6 +160,28 @@ function plan(){
  for(const row of [['页','行','列','X / mm','Y / mm'],...tiles]){const tr=table.insertRow();for(const cell of row)tr.insertCell().textContent=cell}
  $('coords').replaceChildren(table);$('print').disabled=p.pages>60;
 }
+$('findLimit').onclick=()=>{
+ if(!active||!active.r.boxes.length)return;
+ const raw=JSON.stringify(active.r),cap=num('budget');
+ const solve=b=>JSON.parse(mod.exports.clearance_limit(raw,b));
+ const few=solve(0),more=cap?solve(cap):few;
+ if(!few.ok||!more.ok)return;
+ function result(a){
+   if(a.limitMm<0)return '时，0 mm 也会穿框，最低代价 '+a.nextCost+' 分';
+   if(a.limitMm===50)return '可达搜索上限 50 mm（'+a.pages+' 张）';
+   return '可留 '+a.limitMm+' mm（'+a.pages+' 张），再加 1 mm 至少 '+a.nextCost+' 分';
+ }
+ txt('limitText','最少用纸'+result(few)+'。'+(cap?' 最多加 '+cap+' 张'+result(more)+'。':''));
+ if(more.limitMm>=0){
+   limit=more.limitMm;
+   $('applyLimit').hidden=false;
+   txt('applyLimit','采用 '+limit+' mm 并优化');
+ }
+};
+$('applyLimit').onclick=()=>{
+ if(limit===null)return;
+ $('pad').value=limit;mode='opt';plan();$('findLimit').onclick();
+};
 function pointer(e){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('poster').getScreenCTM().inverse());return [Math.round(Math.max(0,Math.min(active.r.w,pt.x))),Math.round(Math.max(0,Math.min(active.r.h,pt.y)))]}
 function box(e){const [x,y]=pointer(e),[a,b]=anchor;return[Math.min(a,x),Math.min(b,y),Math.abs(a-x),Math.abs(b-y)]}
 $('poster').onpointerdown=e=>{if(!active||e.button!==0)return;anchor=pointer(e);$('poster').setPointerCapture(e.pointerId)};
@@ -109,6 +190,13 @@ $('poster').onpointerup=e=>{if(!anchor)return;const b=box(e);anchor=null;if(b[2]
 $('poster').onpointercancel=()=>plan();
 for(const id of ['w','h','dir','sheet','margin','overlap','pad','budget','boxes'])$(id).oninput=()=>plan();
 $('trial').onclick=()=>{$('pad').value=8;$('budget').value=2;mode='opt';plan()};
+$('proof').onclick=()=>{
+ if(!sample)return;
+ fileNumber++;proof=true;mode='opt';
+ for(const [key,value] of Object.entries({w:350,h:227,sheet:'210,297',dir:'fixed',margin:10,overlap:10,pad:5,budget:0,boxes:'170 106 10 15 7'}))$(key).value=value;
+ txt('imageflag','双页试印图 · 余量 5 mm 时对准两个十字。其他设置下请按页边切标拼接。');
+ plan();
+};
 $('clear').onclick=()=>{$('boxes').value='';plan()};
 $('undo').onclick=()=>{$('boxes').value=$('boxes').value.trim().split(/\r?\n/).slice(0,-1).join('\n');plan()};
 for(const id of ['center','opt','minimum'])$(id).onclick=()=>{mode=id;plan()};
@@ -120,7 +208,7 @@ $('file').onchange=async()=>{
  const u=URL.createObjectURL(f),image=new Image();image.src=u;
  try{await image.decode();if(serial!==fileNumber){URL.revokeObjectURL(u);return}
  if(image.naturalWidth*image.naturalHeight>40000000)throw Error();
- if(url)URL.revokeObjectURL(url);url=u;sample=false;ratio=image.naturalHeight/image.naturalWidth;
+ if(url)URL.revokeObjectURL(url);url=u;sample=false;$('proof').disabled=true;ratio=image.naturalHeight/image.naturalWidth;
  if(!num('w'))$('w').value=480;
  $('h').value=Math.max(1,Math.round(num('w')*ratio));$('boxes').value='';
  txt('imageflag',image.naturalWidth+' × '+image.naturalHeight+' 像素 · 按当前宽度换算高度');plan();
@@ -135,7 +223,7 @@ function sheets(calibration){
  if(p.pages>60&&!calibration)return;
  const m=r.margin,start='<svg xmlns="http://www.w3.org/2000/svg" width="'+p.pw+'mm" height="'+p.ph+'mm" viewBox="0 0 '+p.pw+' '+p.ph+'">';
  $('size').textContent='@page{size:'+p.pw+'mm '+p.ph+'mm;margin:0}';
- $('prints').innerHTML=calibration?start+'<path d="M25 35h50 M25 31v8M75 31v8" fill="none" stroke="#222" stroke-width="0.25"/><text x="25" y="49" font-size="5">50 mm / MoonSeam / 100%</text></svg>':tiles.map(([i,row,col,x,y])=>{
+ $('prints').innerHTML=calibration?start+'<path d="M25 35h50 M25 31v8M75 31v8 M25 35v50 M21 35h8 M21 85h8" fill="none" stroke="#222" stroke-width="0.25"/><text x="32" y="49" font-size="5">X / Y = 50 mm</text><text x="32" y="60" font-size="4">MoonSeam / 100%</text></svg>':tiles.map(([i,row,col,x,y])=>{
  let marks='';
  if(m>=5){
   marks='<text x="'+m+'" y="'+(m-1.5)+'" font-size="2.6">R'+row+' C'+col+' / '+i+' of '+p.pages+'</text>';

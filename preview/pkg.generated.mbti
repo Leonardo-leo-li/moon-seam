@@ -2,6 +2,8 @@
 package "Leonardo-leo-li/moon-seam/preview"
 
 // Values
+pub fn clearance_limit(String, Int32) -> String
+
 pub fn plan(String) -> String
 
 pub fn plan_with_budget(String, Int32, Int32) -> String

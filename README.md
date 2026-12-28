@@ -10,6 +10,26 @@ To run the examples below, use the source checkout from the [repository](https:/
 
 Print a full-size poster across multiple sheets while avoiding cuts through labels, faces or other important regions. The MoonBit solver chooses a uniform grid, orientation and offsets using physical dimensions. By default it uses the fewest sheets. The optional sheet budget lets you see how many more sheets would avoid a cut. It spends extra sheets only if the total crossing penalty drops.
 
+## How much room can I leave around a design?
+
+The repository viewer now answers the inverse question. Instead of guessing
+a clearance and checking the score, choose a sheet allowance, then click
+**计算余量上限**. It finds the largest whole-millimetre expansion that can
+avoid every protected interior. Click **采用 … mm 并优化** to see that
+layout. This feature lives in the source checkout's preview adapter.
+The published 0.2.0 archive and the root planner API are unchanged.
+
+| Reproducible experiment | Last zero-cost margin | First unavoidable crossing |
+|---|---|---|
+| Built-in mountain poster, no extra sheets | 7 mm on 4 sheets | 8 mm, cost 8 |
+| Same poster, allow 2 extra sheets | 23 mm on 6 sheets | 24 mm, cost 5 |
+| **载入双页试印图** registration chart | 5 mm on 2 sheets | 6 mm, cost 7 |
+
+On a fresh page, click **试算 8 mm 余量，最多加 2 张**, then calculate.
+The maximum is for a newly optimized placement. It is not the remaining
+clearance of the displayed grid. [Why binary search works](CORE.md#inverse-clearance-search)
+and [how to verify the physical output](VERIFICATION.md#two-sheet-registration-check).
+
 ## Build and try it
 
 Run from the repository root with [MoonBit](https://www.moonbitlang.com/download/) and Node.js 20+. No npm packages are needed.
@@ -50,6 +70,16 @@ The canvas starts at the top left. The overlap centre defines the join between a
 Check a single 50 mm calibration line before committing paper. Choose the matching paper and orientation at actual size, no added print margins and no browser headers or footers. Leave enough internal margin for the device. Margins under 5 mm omit sheet markers. The viewer limits printing to 60 sheets at once. The solver supports up to 400 sheets. Unprintable margins and physical registration vary across devices.
 
 ## 中文速查
+
+点击「计算余量上限」比较两种用纸方案。申请多用两张纸时，内置山景的
+最大零穿越余量从 7 mm 增至 23 mm。点击「采用 23 mm 并优化」后，把
+余量改为 24 mm，观察标题框。结果针对拼缝中线，允许贴边。50 mm 是
+搜索上限。用户选择的图片不会上传。
+
+用纸有限时，点击「载入双页试印图」，默认竖向 A4 两张、余量 5 mm。
+居中会切到 M 标识，优化后能避开，6 mm 时不再有零分方案。需要实际
+试印时，先恢复 5 mm 并优化，按 100% 打印第一页，量横竖两把 50 mm
+标尺，再决定是否打印第二页。保留自己的测量结果。
 
 打开内置示例后，点击「试算 8 mm 余量，最多加 2 张」。切到「最少用纸」，4 张横向 A4 的竖缝穿过第 1 框，代价 8。切回「优化拼缝」，6 张竖向 A4 的竖缝位于 170 和 350 mm，横缝位于 185 mm，代价降为 0。将「最多加几张」改成 1，只能保留 4 张。该按钮只改变余量、加纸限额和预览模式，不会替换自选图片或改动已有保护框。
 

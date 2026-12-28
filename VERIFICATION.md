@@ -46,6 +46,28 @@ Touching a boundary is allowed. With four sheets the horizontal join can move be
 
 [The viewer check](tools/check-viewer.cjs) exercises all 51 integer clearances, three optimized budgets and two comparison views per clearance. It checks the CSV grid, SVG crops and adjacent trim marks across 1,192 pages in 255 views. It also shifts one crop, one mark and one CSV coordinate by 1 mm in separate copies in memory. Each discrepancy must be detected. This checks serialized output before browser layout and printer scaling.
 
+## Two-sheet registration check
+
+The repository viewer adds a 350 × 227 mm chart. Select **载入双页试印图**
+on a fresh page. It uses two portrait A4 sheets, 10 mm margins and overlap,
+an unrotated grid and one protected rectangle `[170,106,10,15,7]`.
+
+1. In the centred view the join crosses the M at x = 175 mm. Optimize at
+   5 mm. The join should move to x = 185 mm and the score should fall to zero.
+2. Click **计算余量上限**. At 6 mm the expanded box spans x = 164..186 mm.
+   The attainable interval is 165..185 mm. Every placement now costs 7.
+3. For a physical check, choose 5 mm in optimized mode. Print one page at
+   actual size. Measure both 50 mm rulers before using the second sheet.
+   The two targets are 195 mm from the left edge of sheet 1 and 15 mm from
+   that of sheet 2. Align both targets, then inspect the sloping lines and
+   baseline. Record actual distances and any drift. These targets are fixed
+   on the chart, so they are not trim instructions for other settings.
+
+The CI viewer test checks the SVG crops and trim positions. The independent
+grid oracle also checks the new inverse search on 96 small inputs by trying
+each integer clearance from 0 to 50 on feasible inputs. These are automated
+checks on synthetic data. They do not measure any particular printer.
+
 ## Related work
 
 [Quireloom 0.2.0](https://mooncakes.io/docs/Novanke/quireloom@0.2.0) ([source](https://github.com/Novanke/quireloom), Apache-2.0) and [Foldledger 0.1.0](https://mooncakes.io/docs/hua1104/foldledger@0.1.0) ([source](https://github.com/hua1104/foldledger), MIT) address booklet imposition. The distinct task here is minimizing weighted seam crossings on a single full-scale design split across sheets. Neither project's code is included.
