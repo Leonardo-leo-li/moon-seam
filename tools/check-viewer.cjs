@@ -70,6 +70,67 @@ elem.opt.onclick();
 elem.budget.value=1;elem.budget.oninput();
 assert.equal(elem.cost.textContent,8);
 assert.match(elem.trade.textContent,/保留原张数.*5 张/);
+
+// Work back from the synthetic poster's two A4 grids. Use the displayed
+// offset and a 10 mm overlap, independently of the planner's tile array.
+// Each crop must put the same artwork coordinate under both trim marks.
+function checkExports(svg, data, cols) {
+  const [pw,ph] = cols===2 ? [297,210] : [210,297];
+  const w=pw-20, h=ph-20, dx=w-10, dy=h-10;
+  const [ox,oy]=elem.xy.textContent.split(',').map(Number);
+  assert(ox>=0 && ox+480<=w+(cols-1)*dx && oy>=0 && oy+330<=h+dy);
+  const rows=data.trim().split(/\r?\n/).slice(1);
+  const pages=svg.split('<svg xmlns=').slice(1);
+  assert.equal(rows.length,2*cols);
+  assert.equal(pages.length,rows.length);
+  for (const [i,page] of pages.entries()) {
+    const col=i%cols, row=Math.floor(i/cols), x=col*dx-ox, y=row*dy-oy;
+    assert.deepEqual(rows[i].split(',').map(Number),
+      [i+1,row+1,col+1,x,y,w,h,10,pw,ph],'CSV grid');
+    assert(page.includes('width="'+pw+'mm" height="'+ph+'mm" viewBox="0 0 '+pw+' '+ph+'"'));
+    assert(page.includes('<svg x="10" y="10" width="'+w+'" height="'+h+
+      '" viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden">'),'SVG crop');
+    // The 5 mm half-overlap puts the left and top marks 15 mm
+    // from the paper edge, and the opposite marks 15 mm inwards.
+    const expected=[];
+    for (const z of [col>0 && 15, col+1<cols && pw-15]) {
+      if (z) expected.push('M'+z+' '+(ph-10)+'v3','M'+z+' 10v-3');
+    }
+    const z=row===0 ? ph-15 : 15;
+    expected.push('M10 '+z+'h-3','M'+(pw-10)+' '+z+'h3');
+    const marks=page.match(/<path d="([^"]+)" stroke="#333"/)[1].split(/ (?=M)/);
+    assert.deepEqual(marks.sort(),expected.sort(),'trim marks');
+  }
+}
+
+// On four sheets the sun and title become unavoidable at 8 and 9 mm.
+// On six sheets the first vertical join can clear the title through 23 mm.
+let pagesChecked=0;
+for (let pad=0;pad<=50;pad++) {
+  for (const [extra,mode] of [[0,'opt'],[1,'opt'],[2,'opt'],[2,'minimum'],[2,'center']]) {
+    elem.pad.value=pad; elem.budget.value=extra; elem[mode].onclick();
+    const six=extra===2 && mode!=='minimum' && pad>=8;
+    if (mode!=='center') {
+      const fourCost=pad<8 ? 0 : pad===8 ? 8 : 13;
+      const sixCost=pad<=23 ? 0 : 5;
+      assert.equal(elem.cost.textContent,six ? sixCost : fourCost);
+    }
+    csv=''; elem.csv.onclick(); elem.print.onclick();
+    const svg=elem.prints.innerHTML;
+    checkExports(svg,csv,six ? 3 : 2);
+    pagesChecked+=six ? 6 : 4;
+    if (pad===8 && extra===2 && mode==='opt') {
+      // Each 1 mm perturbation is made in memory on its own copy.
+      assert.throws(()=>checkExports(svg.replace('viewBox="-15 -87','viewBox="-14 -87'),csv,3),/SVG crop/);
+      assert.throws(()=>checkExports(svg.replace('M195 287v3','M194 287v3'),csv,3),/trim marks/);
+      assert.throws(()=>checkExports(svg,csv.replace('2,1,2,165,-87','2,1,2,166,-87'),3),/CSV grid/);
+    }
+  }
+}
+assert.equal(pagesChecked,1192);
+console.log('PASS: 255 views, 1192 SVG pages and matching CSV grids, three 1 mm errors detected.');
+elem.pad.value=8; elem.budget.value=1; elem.opt.onclick();
+
 for(const invalid of [-1,1.25,21,NaN]){
   elem.budget.value=invalid;elem.budget.oninput();
   assert.ok(elem.print.disabled&&elem.csv.disabled&&elem.ruler.disabled);

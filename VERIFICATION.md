@@ -13,6 +13,8 @@ moon run cmd/budget
 moon run --target js cmd/budget
 moon build --target js --release preview
 node tools/check-budget-frontier.cjs
+node tools/build.cjs
+node tools/check-viewer.cjs
 ```
 
 ## What changes
@@ -26,6 +28,23 @@ At 480 × 330 mm, A4 sheets, 10 mm margins, 10 mm overlap and 8 mm clearance, fo
 [check-budget-frontier.cjs](tools/check-budget-frontier.cjs) reconstructs the sheet intervals from the reported offsets, checks that every outside sheet is necessary for that placement, and scores the midpoints against the expanded boxes. It checks 105 plans covering five clearances and every allowance from 0 to 20. The optimized score must never rise as the allowance increases. Equal scores must retain the lower page count. At 50 mm clearance even two extra sheets leave a cost of 5.
 
 The separate [small-domain oracle](tools/check-oracle.cjs) also searches placements exhaustively. None of these tests measures the feed accuracy or margins of a physical printer. Measure the calibration line before using the output.
+
+## What one millimetre changes
+
+In the offline example, select **Optimize seams** (优化拼缝), keep A4 orientation automatic and change only the clearance and extra-sheet cap.
+
+| Extra sheets allowed | Clearance (mm) | Selected sheets | Cost | Crossings in selected plan |
+| --- | --- | --- | --- | --- |
+| 0 or 1 | 0–7 | 4 | 0 | None |
+| 0 or 1 | 8 | 4 | 8 | Sun |
+| 0 or 1 | 9–50 | 4 | 13 | Sun and title |
+| 2 | 0–7 | 4 | 0 | None |
+| 2 | 8–23 | 6 | 0 | None |
+| 2 | 24–50 | 6 | 5 | Title |
+
+Touching a boundary is allowed. With four sheets the horizontal join can move between 145 and 185 mm. At 8 mm clearance these are exactly the expanded title edges. At 9 mm the title covers the entire range. With six portrait sheets the first vertical join can move as far right as 185 mm. The title's right edge reaches that point at 23 mm clearance, then blocks it at 24 mm. A six-sheet landscape grid still crosses either the title or the sun.
+
+[The viewer check](tools/check-viewer.cjs) exercises all 51 integer clearances, three optimized budgets and two comparison views per clearance. It checks the CSV grid, SVG crops and adjacent trim marks across 1,192 pages in 255 views. It also shifts one crop, one mark and one CSV coordinate by 1 mm in separate copies in memory. Each discrepancy must be detected. This checks serialized output before browser layout and printer scaling.
 
 ## Related work
 
