@@ -62,3 +62,87 @@ for(const [field,value] of [['overlap',190],['margin',-1],['boxes',[[0,0,351,1,2
   assert.equal(call({...real,[field]:value}).ok,false);
 }
 console.log('PASS 720 exhaustive comparisons; improved='+strict+' rotated='+rotated+' odd-overlap='+odd+'; six invalid requests rejected.');
+
+// Search all grid sizes allowed by the cap, including grids with more
+// than one extra row or column and offsets that would waste a whole tile.
+// The production solver intentionally prunes those cases. This reference
+// does not share its pruning, axis optimizer or interval arithmetic.
+const {plan_with_budget,plan_with_clearance}=require('../_build/js/release/build/preview/preview.js');
+function budgetOracle(r,pad,extra){
+  const options=(r.rotate?[false,true]:[false]).map(rotated=>{
+    const [pw,ph]=rotated?[r.ph,r.pw]:[r.pw,r.ph];
+    const u=pw-2*r.margin,v=ph-2*r.margin,sx=u-r.overlap,sy=v-r.overlap;
+    let cols=1,rows=1;
+    while(u+(cols-1)*sx<r.w)cols++;
+    while(v+(rows-1)*sy<r.h)rows++;
+    return {rotated,pw,ph,u,v,sx,sy,cols,rows};
+  });
+  const minimum=Math.min(...options.map(t=>t.cols*t.rows));
+  const cap=Math.min(400,minimum+extra);
+  let best=null;
+  for(const t of options){
+    const {u,v,sx,sy,rotated,pw,ph}=t;
+    for(let c=t.cols;c*t.rows<=cap;c++)for(let n=t.rows;c*n<=cap;n++){
+      const slackX=u+(c-1)*sx-r.w,slackY=v+(n-1)*sy-r.h;
+      const score=(dx,dy)=>{
+        let hits=0;
+        for(const [x,y,w,h,weight] of r.boxes){
+          for(let col=1;col<c;col++){
+            const cut=col*sx+r.overlap/2-dx;
+            if(cut>Math.max(x-pad,0)&&cut<Math.min(x+w+pad,r.w))hits+=weight;
+          }
+          for(let row=1;row<n;row++){
+            const cut=row*sy+r.overlap/2-dy;
+            if(cut>Math.max(y-pad,0)&&cut<Math.min(y+h+pad,r.h))hits+=weight;
+          }
+        }
+        return hits;
+      };
+      for(let dx=0;dx<=slackX;dx++)for(let dy=0;dy<=slackY;dy++){
+        const rank=[score(dx,dy),c*n,Math.abs(2*dx-slackX)+Math.abs(2*dy-slackY),+rotated,dx,dy,c];
+        if(best){
+          const i=rank.findIndex((v,i)=>v!==best.rank[i]);
+          if(i<0||rank[i]>best.rank[i])continue;
+        }
+        best={rank,rows:n,pw,ph,slackX,slackY,center:score(Math.floor(slackX/2),Math.floor(slackY/2))};
+      }
+    }
+  }
+  return best;
+}
+let used=0,twoAxes=0,changedOrientation=0;
+for(let i=0;i<480;i++){
+  const w=4+rand(21),h=4+rand(19),pw=5+rand(8),ph=5+rand(8),margin=rand(2);
+  const overlap=rand(Math.min(4,Math.min(pw,ph)-2*margin));
+  const boxes=Array.from({length:1+rand(4)},()=>{
+    const x=rand(w),y=rand(h);
+    return [x,y,1+rand(Math.min(5,w-x)),1+rand(Math.min(5,h-y)),1+rand(10)];
+  });
+  const req=i%40===0
+    ?{w:20,h:20,pw:10,ph:10,margin:0,overlap:0,rotate:false,boxes:[[9,9,2,2,8]]}
+    :{w,h,pw,ph,margin,overlap,rotate:i%3!==0,boxes};
+  const pad=rand(4),extra=i%7,raw=JSON.stringify(req);
+  const expected=budgetOracle(req,pad,extra);
+  const actual=JSON.parse(plan_with_budget(raw,pad,extra));
+  const baseline=JSON.parse(plan_with_clearance(raw,pad));
+  if(!expected){assert.equal(actual.error,'PAGES');continue}
+  assert.ok(actual.ok&&baseline.ok);
+  const {cost,pages,centerDistance2,rotated,offsetX,offsetY,cols,rows,pw:aw,ph:ah,slackX,slackY,centerCost}=actual;
+  assert.deepEqual([cost,pages,centerDistance2,+rotated,offsetX,offsetY,cols],expected.rank,JSON.stringify({req,pad,extra}));
+  assert.deepEqual([rows,aw,ah,slackX,slackY,centerCost],[expected.rows,expected.pw,expected.ph,expected.slackX,expected.slackY,expected.center]);
+  assert.ok(pages<=Math.min(400,baseline.pages+extra)&&cost<=baseline.cost);
+  if(pages>baseline.pages){
+    used++;
+    assert.ok(cost<baseline.cost);
+    if(baseline.rotated!==rotated)changedOrientation++;
+    if(cols>baseline.cols&&rows>baseline.rows)twoAxes++;
+  }else assert.deepEqual(actual,baseline);
+  for(const [n,off,slack,step] of [[cols,offsetX,slackX,actual.usableW-req.overlap],[rows,offsetY,slackY,actual.usableH-req.overlap]]){
+    if(n>1)assert.ok(off<step&&slack-off<step);
+  }
+}
+assert.ok(used>0&&changedOrientation>0&&twoAxes>0);
+for(const invalid of [-1,21,0.01,'3',null,false,NaN,Infinity,undefined]){
+  assert.deepEqual(JSON.parse(plan_with_budget(JSON.stringify(real),0,invalid)),{ok:false,error:'BUDGET'});
+}
+console.log('PASS 480 exhaustive budget comparisons; more sheets='+used+' changed orientation='+changedOrientation+' both counts increased='+twoAxes+'; nine invalid budgets rejected.');

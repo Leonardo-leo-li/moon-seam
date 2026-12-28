@@ -1,6 +1,14 @@
 # MoonSeam
 
-Print a full-size poster across multiple sheets while avoiding cuts through labels, faces or other important regions. The MoonBit solver chooses a uniform grid, orientation and offsets using physical dimensions. It returns a minimum-page plan, then minimizes weighted seam crossings and prefers centered placements on ties.
+[0.2.0 changes and reproducible checks](VERIFICATION.md) · [Runnable example](cmd/budget/main.mbt) · [Expected output](cmd/budget/expected.txt)
+
+```sh
+moon add Leonardo-leo-li/moon-seam@0.2.0
+```
+
+To run the examples below, use the source checkout from the [repository](https://github.com/Leonardo-leo-li/moon-seam).
+
+Print a full-size poster across multiple sheets while avoiding cuts through labels, faces or other important regions. The MoonBit solver chooses a uniform grid, orientation and offsets using physical dimensions. By default it uses the fewest sheets. The optional sheet budget lets you see how many more sheets would avoid a cut. It spends extra sheets only if the total crossing penalty drops.
 
 ## Build and try it
 
@@ -12,13 +20,26 @@ moon build
 moon test
 moon test --target js
 moon run cmd/demo
+moon run cmd/budget
 moon build --target js --release preview
 node tools/check-oracle.cjs
 node tools/build.cjs
 node tools/check-viewer.cjs
 ```
 
-Open `_build/MoonSeam.html` directly. Click **居中对照** to see the cuts cross the sun and title on the built-in 480 × 330 mm poster. Click **优化拼缝** to avoid both with the same four A4 sheets. Drag to protect another area, or edit the five numbers per line (x, y, width, height and weight). A 3 mm clearance expands each zone before optimization. A large clearance may make some crossings unavoidable.
+Open `_build/MoonSeam.html` directly. Click **优化网格居中** to see the cuts cross the sun and title on the built-in 480 × 330 mm poster. Click **优化拼缝** to avoid both with the same four A4 sheets. Drag to protect another area, or edit the five numbers per line (x, y, width, height and weight).
+
+### Can two more sheets save a logo?
+
+Click **试算 8 mm 余量，最多加 2 张** on the built-in design. This sets a clearance of 8 mm and a two-sheet allowance. Toggle **最少用纸** and **优化拼缝** to see which cuts move. **优化网格居中** centers the poster on the selected optimized grid. The CSV and print controls always use the visible layout.
+
+| Extra sheets allowed | Actual sheets | Grid | Crossings | Cost |
+| --- | --- | --- | --- | --- |
+| 0 | 4 | 2 × 2 landscape | Sun | 8 |
+| 1 | 4 | 2 × 2 landscape | Sun | 8 |
+| 2 | 6 | 3 × 2 portrait | None | 0 |
+
+This example uses 10 mm margins and overlap, automatic orientation, a sun at `[215,43,50,50,8]` and a title at `[36,153,126,24,5]`. In the six-sheet plan, the joins touch the expanded title at its right and bottom edges. The strict interior rule permits this. Real cutting tolerances can require more clearance. Run `moon run cmd/budget` to reproduce the three rows without a browser.
 
 The [command-line example](cmd/demo/main.mbt) uses a separate two-sheet test. Its centered seam passes through a logo. The optimized seam moves from x = 175 mm to x = 180 mm and touches only the boundary. See [planner API, units and objective](CORE.md) for the exact optimization model.
 
@@ -30,10 +51,14 @@ Check a single 50 mm calibration line before committing paper. Choose the matchi
 
 ## 中文速查
 
+打开内置示例后，点击「试算 8 mm 余量，最多加 2 张」。切到「最少用纸」，4 张横向 A4 的竖缝穿过第 1 框，代价 8。切回「优化拼缝」，6 张竖向 A4 的竖缝位于 170 和 350 mm，横缝位于 185 mm，代价降为 0。将「最多加几张」改成 1，只能保留 4 张。该按钮只改变余量、加纸限额和预览模式，不会替换自选图片或改动已有保护框。
+
+加纸限额按允许方向中的最少纸张数计算，可填 0–20 张。限额内先看代价，再看张数和居中程度。保留同一方向时，可锁定横向或竖向。相同代价优先少用纸。点「优化网格居中」查看当前优化网格的居中代价。打印前检查当前选中的布局、纸张朝向和 50 mm 校准线。
+
 坐标和尺寸用整毫米，拼缝可落在半毫米处。保护框四边可额外增加 0–50 毫米余量。绿色表示拼缝未穿过扩张后的框，红色表示当前布局仍有穿越。代价是所有穿越权重之和。工具不会识别文字或人脸，需要自己框选。它只计算统一尺寸的矩形纸张，不处理骑马订页序、混合纸型或打印机自动缩放。
 
 ## Evidence and provenance
 
-A deterministic reference search enumerates legal offsets for both orientations on 720 small synthetic inputs. The offline viewer test checks tile crop positions, calibration markup and invalid-input handling using a simulated DOM. No physical print accuracy is asserted.
+A deterministic reference search enumerates legal offsets on 720 small synthetic inputs. Another 480 comparisons search all budget-feasible grid sizes with both offsets varied jointly, including redundant sheets. The offline viewer test checks four- and six-sheet crop positions, crossing labels, exported CSV positions, calibration markup and invalid inputs using a simulated DOM. No physical print accuracy is asserted.
 
 Codex assisted with design and generated the local implementation, synthetic artwork, tests, UI and documentation. The standalone page includes the MoonBit compiler output and bundled license notices. The library uses only MoonBit core. See [scope](SCOPE.md) and [MIT license](LICENSE).

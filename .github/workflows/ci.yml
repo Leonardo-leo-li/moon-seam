@@ -40,3 +40,11 @@ jobs:
           node tools/build.cjs
           node tools/check-viewer.cjs
           moon package --list
+      - name: Verify the new public API on two backends
+        run: |
+          moon run cmd/budget > "$RUNNER_TEMP/out-default"
+          moon run --target js cmd/budget > "$RUNNER_TEMP/out-js"
+          diff -u cmd/budget/expected.txt "$RUNNER_TEMP/out-default"
+          diff -u cmd/budget/expected.txt "$RUNNER_TEMP/out-js"
+      - name: Check results against an independent model
+        run: node tools/check-budget-frontier.cjs

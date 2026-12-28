@@ -1,0 +1,16 @@
+Extra sheets allowed: 0
+4 sheets, 297 x 210 mm, crossing cost 8
+Offsets: (32, 0) mm
+Vertical join at x = 240 mm
+Horizontal join at y = 185 mm
+Extra sheets allowed: 1
+4 sheets, 297 x 210 mm, crossing cost 8
+Offsets: (32, 0) mm
+Vertical join at x = 240 mm
+Horizontal join at y = 185 mm
+Extra sheets allowed: 2
+6 sheets, 210 x 297 mm, crossing cost 0
+Offsets: (15, 87) mm
+Vertical join at x = 170 mm
+Vertical join at x = 350 mm
+Horizontal join at y = 185 mm

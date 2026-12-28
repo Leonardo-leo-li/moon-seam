@@ -39,7 +39,7 @@ pub struct Axis {
 
 ///|
 /// The chosen paper size is reported after rotation. The baseline center_cost
-/// uses the same orientation, with both offsets rounded down when necessary.
+/// uses this grid and orientation, with both offsets rounded down.
 pub struct Layout {
   rotated : Bool
   pw : Int32
@@ -114,14 +114,21 @@ fn choose_axis(
   let mut best_cost = 0
   let mut offset = 0
   let mut distance = slack
-  for pos = 0; pos <= slack; pos = pos + 1 {
+  // Both outer sheets must contribute coverage. If one side wastes a
+  // whole step, the outer sheet there could be removed without any loss.
+  let start = (slack - step + 1).max(0)
+  let end = slack.min(step - 1)
+  for pos = 0; pos <= end; pos = pos + 1 {
     cost += delta[pos]
+    if pos < start {
+      continue
+    }
     if pos == center {
       center_cost = cost
     }
     let d = (2 * pos - slack).abs()
     // Ascending traversal keeps the smaller offset on exact ties.
-    if pos == 0 || cost < best_cost || (cost == best_cost && d < distance) {
+    if pos == start || cost < best_cost || (cost == best_cost && d < distance) {
       best_cost = cost
       offset = pos
       distance = d
@@ -145,15 +152,31 @@ fn choose_axis(
 }
 
 ///|
-fn candidate(req : Request, rotated : Bool) -> Layout? {
+fn candidate(
+  req : Request,
+  rotated : Bool,
+  add_col : Int32,
+  add_row : Int32,
+  cap : Int32,
+) -> Layout? {
   let pw = if rotated { req.ph } else { req.pw }
   let ph = if rotated { req.pw } else { req.ph }
   let uw = pw - 2 * req.margin
   let uh = ph - 2 * req.margin
-  let cols = sheet_count(req.w, uw, uw - req.overlap)
-  let rows = sheet_count(req.h, uh, uh - req.overlap)
+  let sx = uw - req.overlap
+  let sy = uh - req.overlap
+  let cols = sheet_count(req.w, uw, sx) + add_col
+  let rows = sheet_count(req.h, uh, sy) + add_row
   // Check before multiplying: both counts can be as large as 100000.
-  if cols > 400 / rows {
+  if cols > cap / rows {
+    return None
+  }
+  // A single sheet has zero crossings on its axis already. For a larger
+  // grid we must split slack into two integers strictly below one step.
+  if add_col > 0 && (cols == 2 || uw + (cols - 1) * sx - req.w > 2 * (sx - 1)) {
+    return None
+  }
+  if add_row > 0 && (rows == 2 || uh + (rows - 1) * sy - req.h > 2 * (sy - 1)) {
     return None
   }
   let x = choose_axis(req.w, uw, cols, req.overlap, req.boxes, true)
@@ -172,13 +195,21 @@ fn candidate(req : Request, rotated : Bool) -> Layout? {
 }
 
 ///|
-fn better(a : Layout, b : Layout) -> Bool {
-  if a.pages != b.pages {
-    a.pages < b.pages
-  } else if a.cost != b.cost {
+fn lower_penalty(a : Layout, b : Layout) -> Bool {
+  if a.cost != b.cost {
     a.cost < b.cost
-  } else {
+  } else if a.pages != b.pages {
+    a.pages < b.pages
+  } else if a.center_distance2 != b.center_distance2 {
     a.center_distance2 < b.center_distance2
+  } else if a.rotated != b.rotated {
+    !a.rotated
+  } else if a.x.offset != b.x.offset {
+    a.x.offset < b.x.offset
+  } else if a.y.offset != b.y.offset {
+    a.y.offset < b.y.offset
+  } else {
+    a.x.count < b.x.count
   }
 }
 
@@ -197,6 +228,18 @@ pub fn plan(req : Request) -> Result[Layout, String] {
 pub fn plan_with_clearance(
   req : Request,
   extra_mm : Int32,
+) -> Result[Layout, String] {
+  plan_with_budget(req, extra_mm, 0)
+}
+
+///|
+/// Allow 0..20 sheets beyond the minimum across permitted orientations,
+/// never exceeding 400 total. Within the cap, minimize crossing cost before
+/// sheet count. A zero budget exactly preserves plan_with_clearance.
+pub fn plan_with_budget(
+  req : Request,
+  extra_mm : Int32,
+  extra_pages : Int32,
 ) -> Result[Layout, String] {
   if req.w < 1 || req.h < 1 || req.w > 100000 || req.h > 100000 {
     return Err("CANVAS")
@@ -229,6 +272,9 @@ pub fn plan_with_clearance(
   if extra_mm < 0 || extra_mm > 50 {
     return Err("CLEARANCE")
   }
+  if extra_pages < 0 || extra_pages > 20 {
+    return Err("BUDGET")
+  }
   let req = if extra_mm == 0 {
     req
   } else {
@@ -242,17 +288,39 @@ pub fn plan_with_clearance(
     }
     { ..req, boxes, }
   }
-  let normal = candidate(req, false)
-  if req.rotate && req.pw != req.ph {
-    if candidate(req, true) is Some(turned) {
-      match normal {
-        None => return Ok(turned)
-        Some(upright) => if better(turned, upright) { return Ok(turned) }
+  let orientations = if req.rotate && req.pw != req.ph {
+    [false, true]
+  } else {
+    [false]
+  }
+  let grids : Array[Layout] = []
+  let mut minimum = 401
+  for rotated in orientations {
+    if candidate(req, rotated, 0, 0, 400) is Some(grid) {
+      minimum = minimum.min(grid.pages)
+      grids.push(grid)
+    }
+  }
+  if grids.is_empty() {
+    return Err("PAGES")
+  }
+  let cap = (minimum + extra_pages).min(400)
+  // Two extra columns imply at least two steps of slack. One outer
+  // column could then be discarded without adding a seam. Likewise rows.
+  if cap > minimum {
+    for rotated in orientations {
+      for (col, row) in [(1, 0), (0, 1), (1, 1)] {
+        if candidate(req, rotated, col, row, cap) is Some(grid) {
+          grids.push(grid)
+        }
       }
     }
   }
-  match normal {
-    Some(layout) => Ok(layout)
-    None => Err("PAGES")
+  let mut best = grids[0]
+  for grid in grids {
+    if grid.pages <= cap && (best.pages > cap || lower_penalty(grid, best)) {
+      best = grid
+    }
   }
+  Ok(best)
 }
