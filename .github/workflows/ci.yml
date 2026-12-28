@@ -1,0 +1,42 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up the MoonBit toolchain
+        run: |
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moonbit.sh"
+          bash "$RUNNER_TEMP/install-moonbit.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check source and both backends
+        run: |
+          moon version --all
+          moon fmt --check
+          moon check
+          moon build
+          moon test
+          moon test --target js
+          moon build --target js --release preview
+      - name: Compare runnable example to expected output
+        run: |
+          moon run cmd/demo > "$RUNNER_TEMP/actual"
+          diff -u cmd/demo/expected.txt "$RUNNER_TEMP/actual"
+          moon run --target js cmd/demo > "$RUNNER_TEMP/js"
+          diff -u cmd/demo/expected.txt "$RUNNER_TEMP/js"
+      - name: Compare with exhaustive search and check printable pages
+        run: |
+          node tools/check-oracle.cjs
+          node tools/build.cjs
+          node tools/check-viewer.cjs
+          moon package --list
