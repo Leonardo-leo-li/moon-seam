@@ -67,7 +67,7 @@ console.log('PASS 720 exhaustive comparisons; improved='+strict+' rotated='+rota
 // than one extra row or column and offsets that would waste a whole tile.
 // The production solver intentionally prunes those cases. This reference
 // does not share its pruning, axis optimizer or interval arithmetic.
-const {plan_with_budget,plan_with_clearance}=require('../_build/js/release/build/preview/preview.js');
+const {plan_with_budget,plan_with_clearance,clearance_limit}=require('../_build/js/release/build/preview/preview.js');
 function budgetOracle(r,pad,extra){
   const options=(r.rotate?[false,true]:[false]).map(rotated=>{
     const [pw,ph]=rotated?[r.ph,r.pw]:[r.pw,r.ph];
@@ -110,6 +110,23 @@ function budgetOracle(r,pad,extra){
   }
   return best;
 }
+// Solve all the integer clearances using the independent offset and grid
+// enumerator. The first failure must bound a prefix, including empty/full.
+function checkLimit(req,extra) {
+  const raw=JSON.stringify(req);
+  const got=JSON.parse(clearance_limit(raw,extra));
+  const expected={ok:true,limitMm:-1,pages:null,nextCost:null};
+  for(let mm=0;mm<=50;mm++){
+    const solved=budgetOracle(req,mm,extra);
+    if(!solved){assert.equal(got.error,'PAGES');return}
+    const [cost,pages]=solved.rank;
+    if(cost===0){
+      assert.equal(expected.nextCost,null);
+      expected.limitMm=mm;expected.pages=pages;
+    }else if(expected.nextCost===null)expected.nextCost=cost;
+  }
+  assert.deepEqual(got,expected,JSON.stringify({req,extra}));
+}
 let used=0,twoAxes=0,changedOrientation=0;
 for(let i=0;i<480;i++){
   const w=4+rand(21),h=4+rand(19),pw=5+rand(8),ph=5+rand(8),margin=rand(2);
@@ -123,6 +140,7 @@ for(let i=0;i<480;i++){
     :{w,h,pw,ph,margin,overlap,rotate:i%3!==0,boxes};
   const pad=rand(4),extra=i%7,raw=JSON.stringify(req);
   const expected=budgetOracle(req,pad,extra);
+  if(i%5===0)checkLimit(req,extra);
   const actual=JSON.parse(plan_with_budget(raw,pad,extra));
   const baseline=JSON.parse(plan_with_clearance(raw,pad));
   if(!expected){assert.equal(actual.error,'PAGES');continue}
@@ -144,5 +162,7 @@ for(let i=0;i<480;i++){
 assert.ok(used>0&&changedOrientation>0&&twoAxes>0);
 for(const invalid of [-1,21,0.01,'3',null,false,NaN,Infinity,undefined]){
   assert.deepEqual(JSON.parse(plan_with_budget(JSON.stringify(real),0,invalid)),{ok:false,error:'BUDGET'});
+  assert.deepEqual(JSON.parse(clearance_limit(JSON.stringify(real),invalid)),{ok:false,error:'BUDGET'});
 }
+console.log('PASS: 96 clearance limits compared with independent grid and offset enumeration across 0..50 mm.');
 console.log('PASS 480 exhaustive budget comparisons; more sheets='+used+' changed orientation='+changedOrientation+' both counts increased='+twoAxes+'; nine invalid budgets rejected.');

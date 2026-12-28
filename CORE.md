@@ -23,6 +23,35 @@ Inputs use integer millimetres. The canvas origin is its top-left corner. x incr
 
 The output has an `x` axis for columns and a `y` axis for rows. Each axis reports the number of sheets, printable span, step, slack, chosen offset and costs. Divide the integers in `seams2` by two to obtain seam positions in mm. For a zero-based sheet index `i`, the printable interval begins at `i * step - offset` in canvas coordinates and extends for `usable` mm. Clip it to the canvas and leave the rest blank. Add the physical margin when translating canvas positions to sheet positions.
 
+## Inverse clearance search
+
+The checkout's [preview module](preview/limit.mbt) exports
+`clearance_limit(input, extra_pages)` alongside the existing planning
+functions. It accepts the same JSON input and budget. The return value is
+a JSON string. For example, the mountain poster and an allowance of two
+sheets return `{"ok":true,"limitMm":23,"pages":6,"nextCost":5}`.
+
+For a fixed budget the feasible grid placements do not depend on clearance.
+Growing a box cannot undo an existing interior crossing. Every weight is
+positive, so for each placement the score cannot decrease. Taking the minimum
+over this unchanged set of placements preserves that order, even if the best
+orientation changes. The zero-cost trials are therefore a prefix of 0..50.
+Binary search with sentinels -1 and 51 takes at most six planner calls per
+budget. The result reports the number of sheets at the last successful trial
+and the optimal score one millimetre beyond it.
+
+- If even 0 mm fails, `limitMm` is -1, `pages` is null and `nextCost` is the
+  cost at zero. This is a valid planning result.
+- If 50 mm still works, `limitMm` is 50 and `nextCost` is null. No larger
+  clearance was tested. This includes an empty list of boxes or a single sheet.
+- Invalid inputs retain the existing error codes. To reproduce a successful
+  placement, pass the returned nonnegative limit and original budget to
+  `plan_with_budget`.
+
+The limit concerns the seam centreline, not ink bleed, alignment error or
+the entire overlap strip. A 10 mm overlap extends 5 mm to each side of the
+centreline. A protected box 3 mm from the line can still enter the overlap.
+
 ## Trim clearance
 
 Use `@seam.plan_with_clearance(job, 3)` to reserve 3 mm around each protected rectangle. The JavaScript equivalent is `plan_with_clearance(JSON.stringify(input), 3)` from the same module. Pass a whole number of millimetres from 0 through 50 as the second argument. The original `plan` call is equivalent to zero clearance.
