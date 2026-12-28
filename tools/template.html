@@ -15,13 +15,13 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 <div class="pair"><label>画布宽<input id="w" type="number" min="1" value="480"></label><label>画布高<input id="h" type="number" min="1" value="330"></label></div>
 <div class="pair"><label>纸张<select id="sheet"><option value="210,297">A4</option><option value="297,420">A3</option><option value="148,210">A5</option></select></label><label>方向<select id="dir"><option value="auto">自动选择</option><option value="fixed">竖向</option><option value="swap">横向</option></select></label></div>
 <div class="pair"><label>四边留白<input type="number" id="margin" value="10" min="0"></label><label>相邻重叠<input type="number" id="overlap" value="10" min="0"></label></div>
-<h2>保护区域</h2>
-<small>在右图拖出矩形，或每行输入左边距、上边距、宽、高、权重。每道拼缝穿过一个框就计一次权重。</small>
+<div class="pair"><label>裁切余量（0–50 mm）<input id="pad" type="number" min="0" max="50" step="1" value="0"></label></div><h2>保护区域</h2>
+<small>在右图拖出矩形，或每行输入左边距、上边距、宽、高、权重。余量向四周扩展保护框，每次穿过按权重计分。</small>
 <textarea id="boxes" aria-label="保护框坐标" rows="3" spellcheck="false">215 43 50 50 8
 36 153 126 24 5</textarea>
 <div class="row"><button id="undo">撤销末框</button><button id="clear">清空保护框</button></div>
 <div id="warn" role="alert"></div>
-<p><small>打印请选实际尺寸或 100%，关闭页眉页脚，纸边距设为无。先用直尺核对校准线，确认打印机不会裁掉需要的内容。上传图片会按画布宽高铺满。</small></p>
+<p><small>打印请选实际尺寸或 100%，关闭页眉页脚，纸边距设为无。先用直尺核对校准线，确认打印机不会裁掉需要的内容。所选图片会按画布宽高铺满。</small></p>
 </aside>
 <section><div class="topline"><div class="row"><button aria-pressed="true" id="opt">优化拼缝</button><button aria-pressed="false" id="center">居中对照</button></div>
 <div class="row"><button id="csv">导出坐标</button><button id="ruler">校准页</button><button id="print" class="dark">打印分张</button></div></div>
@@ -48,10 +48,10 @@ function request(){
 }
 function plan(){
  active=null;anchor=null;$('prints').replaceChildren();$('warn').textContent='';
- const r=request(),p=JSON.parse(mod.exports.plan(JSON.stringify(r)));
+ const r=request(),padding=num('pad'),p=Number.isInteger(padding)&&padding>=0&&padding<=50?JSON.parse(mod.exports.plan_with_clearance(JSON.stringify(r),padding)):{ok:false,error:'CLEARANCE'};
  for(let k of ['csv','ruler','print'])$(k).disabled=!p.ok;
  $('opt').setAttribute('aria-pressed',String(mode==='opt'));$('center').setAttribute('aria-pressed',String(mode==='center'));
- if(!p.ok){for(let k of ['layout','xy','cost','status'])txt(k,'—');$('poster').replaceChildren();$('coords').replaceChildren();txt('warn',({BOX:'检查矩形是否越界或权重超出 1–1000。',BOXES:'最多 256 个框。',PAGES:'超过 400 页，请调整尺寸。',OVERLAP:'重叠必须小于可打印短边。',MARGIN:'留白过大或为负。'})[p.error]||'请检查正整数尺寸及每行五个整数。');return}
+ if(!p.ok){for(let k of ['layout','xy','cost','status'])txt(k,'—');$('poster').replaceChildren();$('coords').replaceChildren();txt('warn',({CLEARANCE:'裁切余量应为 0 到 50 之间的整数毫米。',BOX:'检查矩形是否越界或权重超出 1–1000。',BOXES:'最多 256 个框。',PAGES:'超过 400 页，请调整尺寸。',OVERLAP:'重叠必须小于可打印短边。',MARGIN:'留白过大或为负。'})[p.error]||'请检查正整数尺寸及每行五个整数。');return}
  const opt=mode==='opt',dx=opt?p.offsetX:Math.floor(p.slackX/2),dy=opt?p.offsetY:Math.floor(p.slackY/2);
  const xs=p.seamsX.map(x=>x+p.offsetX-dx),ys=p.seamsY.map(y=>y+p.offsetY-dy);
  const cw=p.usableW-r.overlap,ch=p.usableH-r.overlap;
@@ -60,7 +60,7 @@ function plan(){
  txt('layout',p.cols+' × '+p.rows+' · '+(p.pw>p.ph?'横':'竖')+'向');txt('cost',opt?p.cost:p.centerCost);txt('xy',dx+' , '+dy);
  const canvas=$('poster');canvas.setAttribute('viewBox','0 0 '+r.w+' '+r.h);canvas.style.aspectRatio=r.w+'/'+r.h;
  const cut=(x,y,X,Y)=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="#172e38" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="#fff" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>';
- const frames=r.boxes.map(([x,y,w,h])=>{const hit=xs.some(a=>x<a&&a<x+w)||ys.some(a=>y<a&&a<y+h);return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(hit?'#ff81564d':'#9cfec028')+'" stroke="'+(hit?'#b62810':'#087b51')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'}).join('');
+ const frames=r.boxes.map(([l,t,bw,bh])=>{const x=Math.max(0,l-padding),y=Math.max(0,t-padding),w=Math.min(r.w,l+bw+padding)-x,h=Math.min(r.h,t+bh+padding)-y;const hit=xs.some(a=>x<a&&a<x+w)||ys.some(a=>y<a&&a<y+h);return (padding?'<rect x="'+l+'" y="'+t+'" width="'+bw+'" height="'+bh+'" fill="none" stroke="#263532" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>':'')+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(hit?'#ff81564d':'#9cfec028')+'" stroke="'+(hit?'#b62810':'#087b51')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'}).join('');
  canvas.innerHTML=artwork(r)+frames+xs.map(x=>cut(x,0,x,r.h)).join('')+ys.map(y=>cut(0,y,r.w,y)).join('')+'<rect id="newbox" fill="#ffffff40" stroke="#1265b4"/>';
  txt('status',p.pages+' 张纸 · 同向居中 '+p.centerCost+' 分，优化 '+p.cost+' 分。'+(opt&&p.cost?'仍有拼缝穿过保护框。':'')+'红框被穿过，绿框已避开。');
  const table=document.createElement('table');
@@ -73,7 +73,7 @@ $('poster').onpointerdown=e=>{if(!active||e.button!==0)return;anchor=pointer(e);
 $('poster').onpointermove=e=>{if(anchor){box(e).forEach((v,i)=>$('newbox').setAttribute(['x','y','width','height'][i],v))}};
 $('poster').onpointerup=e=>{if(!anchor)return;const b=box(e);anchor=null;if(b[2]&&b[3])$('boxes').value=($('boxes').value.trim()+'\n'+b.join(' ')+' 1').trim();plan()};
 $('poster').onpointercancel=()=>plan();
-for(const id of ['w','h','dir','sheet','margin','overlap','boxes'])$(id).oninput=()=>plan();
+for(const id of ['w','h','dir','sheet','margin','overlap','pad','boxes'])$(id).oninput=()=>plan();
 $('clear').onclick=()=>{$('boxes').value='';plan()};
 $('undo').onclick=()=>{$('boxes').value=$('boxes').value.trim().split(/\r?\n/).slice(0,-1).join('\n');plan()};
 for(const id of ['center','opt'])$(id).onclick=()=>{mode=id;plan()};

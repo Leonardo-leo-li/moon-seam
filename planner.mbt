@@ -187,6 +187,17 @@ fn better(a : Layout, b : Layout) -> Bool {
 /// Prefer unrotated paper on a tie, then smaller offsets. The layout covers
 /// the entire canvas at 1:1. Returns a stable error code on invalid input.
 pub fn plan(req : Request) -> Result[Layout, String] {
+  plan_with_clearance(req, 0)
+}
+
+///|
+/// Expand every valid rectangle on all four sides by 0 to 50 mm, clipping
+/// to the canvas. Both costs use the expanded boxes and original weights.
+/// A join exactly on an expanded edge is allowed.
+pub fn plan_with_clearance(
+  req : Request,
+  extra_mm : Int32,
+) -> Result[Layout, String] {
   if req.w < 1 || req.h < 1 || req.w > 100000 || req.h > 100000 {
     return Err("CANVAS")
   }
@@ -214,6 +225,22 @@ pub fn plan(req : Request) -> Result[Layout, String] {
       box.weight > 1000 {
       return Err("BOX")
     }
+  }
+  if extra_mm < 0 || extra_mm > 50 {
+    return Err("CLEARANCE")
+  }
+  let req = if extra_mm == 0 {
+    req
+  } else {
+    let boxes : Array[Region] = []
+    for box in req.boxes {
+      let x = (box.x - extra_mm).max(0)
+      let y = (box.y - extra_mm).max(0)
+      let right = (box.x + box.w + extra_mm).min(req.w)
+      let bottom = (box.y + box.h + extra_mm).min(req.h)
+      boxes.push({ x, y, w: right - x, h: bottom - y, weight: box.weight, })
+    }
+    { ..req, boxes, }
   }
   let normal = candidate(req, false)
   if req.rotate && req.pw != req.ph {

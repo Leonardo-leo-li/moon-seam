@@ -4,6 +4,8 @@ package "Leonardo-leo-li/moon-seam"
 // Values
 pub fn plan(Request) -> Result[Layout, String]
 
+pub fn plan_with_clearance(Request, Int32) -> Result[Layout, String]
+
 // Errors
 
 // Types and methods

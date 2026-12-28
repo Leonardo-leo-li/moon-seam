@@ -1,4 +1,18 @@
 ///|
+test "zero trim allowance preserves every output field" {
+  let input =
+    #|{"w":350,"h":150,"pw":210,"ph":297,"margin":10,"overlap":10,"rotate":false,"boxes":[[170,40,10,10,7]]}
+  assert_eq(@preview.plan_with_clearance(input, 0), @preview.plan(input))
+  assert_eq(
+    @preview.plan_with_clearance(input, 51),
+    "{\"ok\":false,\"error\":\"CLEARANCE\"}",
+  )
+  let expanded =
+    #|{"w":350,"h":150,"pw":210,"ph":297,"margin":10,"overlap":10,"rotate":false,"boxes":[[167,37,16,16,7]]}
+  assert_eq(@preview.plan_with_clearance(input, 3), @preview.plan(expanded))
+}
+
+///|
 test "return a numerical half millimetre coordinate and selected paper dimensions" {
   let input =
     #|{"w":375,"h":150,"pw":210,"ph":297,"margin":10,"overlap":5,"rotate":false,"boxes":[[187,0,1,150,9]]}

@@ -4,6 +4,8 @@ package "Leonardo-leo-li/moon-seam/preview"
 // Values
 pub fn plan(String) -> String
 
+pub fn plan_with_clearance(String, Int32) -> String
+
 // Errors
 
 // Types and methods

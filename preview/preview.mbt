@@ -129,11 +129,32 @@ fn millimetres(ticks : Array[Int32]) -> Json {
 /// Error responses include only the code, never the request data.
 #export_name("plan")
 pub fn plan(input : String) -> String {
+  plan_with_clearance(input, 0)
+}
+
+///|
+#cfg(target="js")
+extern "js" fn is_integer(n : Int32) -> Bool =
+  #| (n) => Number.isInteger(n)
+
+///|
+#cfg(not(target="js"))
+fn is_integer(_n : Int32) -> Bool {
+  true
+}
+
+///|
+/// Same wire format as plan, with a separate integer trim allowance in mm.
+#export_name("plan_with_clearance")
+pub fn plan_with_clearance(input : String, extra_mm : Int32) -> String {
   let request = match decode(input) {
     Ok(request) => request
     Err(code) => return failure(code)
   }
-  let layout = match @seam.plan(request) {
+  if !is_integer(extra_mm) {
+    return failure("CLEARANCE")
+  }
+  let layout = match @seam.plan_with_clearance(request, extra_mm) {
     Ok(layout) => layout
     Err(code) => return failure(code)
   }

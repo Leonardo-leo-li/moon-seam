@@ -23,6 +23,14 @@ Inputs use integer millimetres. The canvas origin is its top-left corner. x incr
 
 The output has an `x` axis for columns and a `y` axis for rows. Each axis reports the number of sheets, printable span, step, slack, chosen offset and costs. Divide the integers in `seams2` by two to obtain seam positions in mm. For a zero-based sheet index `i`, the printable interval begins at `i * step - offset` in canvas coordinates and extends for `usable` mm. Clip it to the canvas and leave the rest blank. Add the physical margin when translating canvas positions to sheet positions.
 
+## Trim clearance
+
+Use `@seam.plan_with_clearance(job, 3)` to reserve 3 mm around each protected rectangle. The JavaScript equivalent is `plan_with_clearance(JSON.stringify(input), 3)` from the same module. Pass a whole number of millimetres from 0 through 50 as the second argument. The original `plan` call is equivalent to zero clearance.
+
+The planner validates the original rectangles, extends all four sides, then clips the expanded rectangles to the canvas. Original weights are retained. Both the planned and centered costs use these expanded areas. A seam may touch an expanded edge. Clearance never increases the sheet count, although the chosen paper orientation can change among layouts with the same number of sheets.
+
+In the example above, a 3 mm allowance moves the seam from 180 to 183 mm, still using two sheets. A 50 mm allowance makes a crossing unavoidable. The result then reports a cost of 7. Clearance is a weighted preference, so check the returned positions before cutting.
+
 ## JSON bridge
 
 Build the CommonJS module from the project root with `moon build --target js --release`. The Node example below also works without installing external packages.
@@ -61,6 +69,7 @@ On failure the bridge returns an object such as `{"ok":false,"error":"OVERLAP"}`
 | OVERLAP | Nonnegative overlap smaller than both printable dimensions. |
 | BOXES | Up to 256 protected rectangles. |
 | BOX | Five values, positive dimensions, inside the canvas, weight from 1 through 1,000. |
+| CLEARANCE | The second argument of `plan_with_clearance` must be an integer from 0 through 50 mm. |
 | PAGES | At least one allowed orientation must fit in 400 sheets or fewer. |
 
 The adapter checks the decimal scale before accepting integral values. This prevents nonintegral literals from silently rounding to zero or an adjacent integer during JSON decoding. A client that has already rounded its inputs must validate the original measurements separately.

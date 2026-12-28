@@ -1,4 +1,56 @@
 ///|
+test "clearance moves the join off the logo without adding sheets" {
+  let req = poster()
+  let original = @moon-seam.plan(req).unwrap()
+  let padded = @moon-seam.plan_with_clearance(req, 3).unwrap()
+  assert_eq(padded.pages, original.pages)
+  assert_eq(padded.x.seams2, [366])
+  assert_eq(padded.cost, 0)
+  assert_eq(padded.center_cost, 7)
+  assert_eq(req.boxes[0].x, 170)
+  assert_eq(req.boxes[0].w, 10)
+}
+
+///|
+test "clip at all four boundaries and count the padded area on both axes" {
+  let req : @moon-seam.Request = {
+    w: 20,
+    h: 20,
+    pw: 10,
+    ph: 10,
+    margin: 0,
+    overlap: 0,
+    rotate: true,
+    boxes: [
+      { x: 0, y: 0, w: 1, h: 1, weight: 5, },
+      { x: 19, y: 19, w: 1, h: 1, weight: 2, },
+    ],
+  }
+  let base = @moon-seam.plan(req).unwrap()
+  let touch = @moon-seam.plan_with_clearance(req, 9).unwrap()
+  let padded = @moon-seam.plan_with_clearance(req, 50).unwrap()
+  assert_eq(base.center_cost, 0)
+  assert_eq(touch.cost, 0)
+  assert_eq(padded.pages, base.pages)
+  assert_eq(padded.center_cost, 14)
+  assert_eq(padded.cost, 14)
+}
+
+///|
+test "validate original regions before expanding and check allowance bounds" {
+  let req = poster()
+  let bad : @moon-seam.Request = {
+    ..req,
+    boxes: [{ x: -1, y: 0, w: 20, h: 10, weight: 7, }],
+  }
+  assert_true(@moon-seam.plan_with_clearance(bad, 50) is Err("BOX"))
+  assert_true(@moon-seam.plan_with_clearance(bad, -1) is Err("BOX"))
+  for mm in [-1, 51, 2147483647] {
+    assert_true(@moon-seam.plan_with_clearance(req, mm) is Err("CLEARANCE"))
+  }
+}
+
+///|
 fn poster() -> @moon-seam.Request {
   {
     w: 350,
