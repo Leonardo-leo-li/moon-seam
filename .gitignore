@@ -1,0 +1,16 @@
+_build/
+_target/
+.mooncakes/
+target/
+.DS_Store
+__pycache__/
+*.pyc
+*.docx
+*.docm
+*.zip
+*.log
+local/
+*.pdf
+*.png
+*.jpg
+*.jpeg
