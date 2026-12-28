@@ -147,6 +147,18 @@ fn is_integer(_n : Int32) -> Bool {
 /// Same wire format as plan, with a separate integer trim allowance in mm.
 #export_name("plan_with_clearance")
 pub fn plan_with_clearance(input : String, extra_mm : Int32) -> String {
+  plan_with_budget(input, extra_mm, 0)
+}
+
+///|
+/// Keep the input schema and response fields unchanged. The budget is a
+/// separate count of extra sheets, independent of the clearance in mm.
+#export_name("plan_with_budget")
+pub fn plan_with_budget(
+  input : String,
+  extra_mm : Int32,
+  extra_pages : Int32,
+) -> String {
   let request = match decode(input) {
     Ok(request) => request
     Err(code) => return failure(code)
@@ -154,7 +166,10 @@ pub fn plan_with_clearance(input : String, extra_mm : Int32) -> String {
   if !is_integer(extra_mm) {
     return failure("CLEARANCE")
   }
-  let layout = match @seam.plan_with_clearance(request, extra_mm) {
+  if !is_integer(extra_pages) {
+    return failure("BUDGET")
+  }
+  let layout = match @seam.plan_with_budget(request, extra_mm, extra_pages) {
     Ok(layout) => layout
     Err(code) => return failure(code)
   }

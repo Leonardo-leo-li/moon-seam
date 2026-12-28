@@ -31,6 +31,30 @@ The planner validates the original rectangles, extends all four sides, then clip
 
 In the example above, a 3 mm allowance moves the seam from 180 to 183 mm, still using two sheets. A 50 mm allowance makes a crossing unavoidable. The result then reports a cost of 7. Clearance is a weighted preference, so check the returned positions before cutting.
 
+## Optional extra sheets
+
+Call `@seam.plan_with_budget(job, extra_mm, extra_pages)` in MoonBit or `plan_with_budget(JSON.stringify(input), extra_mm, extra_pages)` in JavaScript. The result has exactly the existing layout fields. The second argument is a clearance in mm. The third is the maximum number of additional sheets, from 0 to 20. A zero budget exactly preserves `plan_with_clearance`. The input JSON object still has eight keys.
+
+The budget applies to the smallest possible sheet count across all allowed orientations. The total cap is `min(400, minimum + extra_pages)`. With a positive allowance, compare every eligible grid by crossing cost, sheet count, doubled center distance, orientation, x offset, y offset and finally column count. The first difference wins. A larger grid must strictly reduce crossing cost to beat a smaller one. Increasing the allowance may change the selected paper orientation. For a fixed orientation set `rotate` to false.
+
+In the output, `centerCost` always refers to centering on the **chosen grid**. To find the best result on the original minimum number of sheets, call the zero-budget variant with the same clearance. These are different comparisons.
+
+Try `moon run cmd/budget` or run this snippet from Node.js after the release build.
+
+```js
+const { plan_with_budget } = require('./_build/js/release/build/preview/preview.js')
+const poster = JSON.stringify({
+  w: 480, h: 330, pw: 210, ph: 297, margin: 10, overlap: 10,
+  rotate: true, boxes: [[215,43,50,50,8], [36,153,126,24,5]]
+})
+for (const limit of [0, 1, 2]) {
+  const p = JSON.parse(plan_with_budget(poster, 8, limit))
+  console.log(limit, p.pages, p.cost, p.seamsX, p.seamsY)
+}
+```
+
+The four-sheet layout has one vertical seam at x = 240. It crosses the protected sun even at the best offset. One extra sheet cannot complete a whole new row or column. At six sheets the selected grid switches to portrait A4. Its vertical seams at x = 170 and 350 and horizontal seam at y = 185 avoid both interiors. Two of those seams touch the expanded title boundary. With landscape locked, six sheets also work, at x = 170 and 437 and y = 185.
+
 ## JSON bridge
 
 Build the CommonJS module from the project root with `moon build --target js --release`. The Node example below also works without installing external packages.
@@ -69,7 +93,8 @@ On failure the bridge returns an object such as `{"ok":false,"error":"OVERLAP"}`
 | OVERLAP | Nonnegative overlap smaller than both printable dimensions. |
 | BOXES | Up to 256 protected rectangles. |
 | BOX | Five values, positive dimensions, inside the canvas, weight from 1 through 1,000. |
-| CLEARANCE | The second argument of `plan_with_clearance` must be an integer from 0 through 50 mm. |
+| CLEARANCE | The clearance argument must be an integer from 0 through 50 mm. |
+| BUDGET | The final argument of `plan_with_budget` must be an integer from 0 through 20 sheets. |
 | PAGES | At least one allowed orientation must fit in 400 sheets or fewer. |
 
 The adapter checks the decimal scale before accepting integral values. This prevents nonintegral literals from silently rounding to zero or an adjacent integer during JSON decoding. A client that has already rounded its inputs must validate the original measurements separately.
@@ -88,7 +113,7 @@ This strict test allows edge contact and keeps odd overlaps exact. Each crossing
 
 For each seam and rectangle the condition gives a contiguous interval of integer offsets. The planner adds the weight at the first valid offset and subtracts it one past the last. A prefix sum then gives every offset's score. The time per axis is `O((n - 1) * (B + 1) + S + 1)` for `B` boxes. Apart from the returned seams the planner needs `O(S + 1)` extra space. An axis that fits on one sheet uses the lower centered offset directly.
 
-Compare feasible plans in this order, taking the smallest value at the first difference.
+The default planner compares feasible plans in this order, taking the smallest value at the first difference.
 
 1. Total sheets.
 2. Sum of crossing weights.
@@ -96,10 +121,16 @@ Compare feasible plans in this order, taking the smallest value at the first dif
 4. Original paper orientation before rotated paper.
 5. Smaller x offset, then smaller y offset.
 
-For fixed orientation the two crossing scores add, and the two centering distances add. Every x offset can be combined with every y offset. Minimizing these quantities independently per axis therefore achieves the global optimum inside this grid model. Each orientation is checked separately. With at most 400 sheets there are at most 399 full grid seams. The maximum possible cost is `399 * 256 * 1000 = 102144000`, which fits Int32.
+For a fixed grid and orientation the two crossing scores add, and the two centering distances add. Every x offset can be combined with every y offset. Minimizing these quantities independently per axis therefore achieves the optimum on that grid. With at most 400 sheets there are at most 399 full grid seams. The maximum possible cost is `399 * 256 * 1000 = 102144000`, which fits Int32.
+
+### Why the budget search needs at most eight grids
+
+On an axis with at least two sheets, an offset of at least one full step `D` means that removing the first sheet still covers the canvas. Keep every remaining sheet in place and subtract `D` from the offset. This removes one seam and cannot raise the cost. The same argument at the far edge applies whenever `S - offset >= D`. All weights are positive and a tie favors fewer sheets.
+
+Thus a winning offset must lie between `max(0, S - D + 1)` and `min(S, D - 1)`, inclusive. The solver skips an empty interval and still accumulates prefix weights before the lower bound. The interval contains the lower centered position whenever it is nonempty. Adding two whole sheets to one axis increases its slack by `2D`, making that interval empty. An axis already covered by one sheet has no crossings to improve. These facts leave at most two counts per axis for each permitted orientation, or eight grids total. This argument depends on a regular rectangular grid, fixed overlap and one shared sheet orientation.
 
 ## Verification and limits
 
-Run `moon fmt --check`, `moon check`, `moon build`, `moon test`, and `moon test --target js`. After the release JS build, run `node tools/check-oracle.cjs` for an independent comparison with exhaustive two-axis enumeration. The CommonJS build may print a notice about TypeScript declarations being available only for ESM.
+Run `moon fmt --check`, `moon check`, `moon build`, `moon test`, and `moon test --target js`. After the release JS build, run `node tools/check-oracle.cjs` for an independent comparison with exhaustive two-axis enumeration. Its additional budget reference includes all grid sizes within the cap and even offsets that waste whole outer sheets. The CommonJS build may print a notice about TypeScript declarations being available only for ESM.
 
 A protected region is a soft preference. The planner may accept a crossing to save paper or when every placement crosses a region. Only the centerline is scored. A wide overlap, trim tolerance or physical misalignment can still affect a protected feature. Expand sensitive rectangles to include the clearance you need. Use actual-size printing and verify a calibration length before printing the full set.
