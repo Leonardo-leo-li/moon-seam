@@ -1,0 +1,96 @@
+# How MoonSeam places a poster
+
+A 350 × 150 mm poster fits across two portrait A4 sheets with 10 mm margins and a 10 mm overlap. Centering it puts a vertical join at 175 mm. A protected logo spans x = 170 through 180 mm and carries weight 7. Shifting the poster 5 mm to the left in the printable grid moves the join to x = 180 mm in poster coordinates. The join now touches the edge of the logo. The crossing cost falls from 7 to 0 on the same two sheets.
+
+Run `moon run cmd/demo` to reproduce this example. The demo uses a fixed synthetic poster. For other designs, call the MoonBit library or its JSON adapter.
+
+## Library API
+
+Import `"Leonardo-leo-li/moon-seam" @seam` into a MoonBit package. The public signatures are in [pkg.generated.mbti](pkg.generated.mbti). A complete executable example lives in [cmd/demo/main.mbt](cmd/demo/main.mbt).
+
+```moonbit
+let job : @seam.Request = {
+  w: 350, h: 150, pw: 210, ph: 297, margin: 10, overlap: 10,
+  rotate: false, boxes: [{ x: 170, y: 40, w: 10, h: 10, weight: 7 }],
+}
+match @seam.plan(job) {
+  Err(code) => println(code)
+  Ok(layout) => println(layout.pages)
+}
+```
+
+Inputs use integer millimetres. The canvas origin is its top-left corner. x increases rightward and y increases downward. The planner may swap paper dimensions when `rotate` is true. The artwork stays upright at its requested size. All sheets in one plan have the same orientation.
+
+The output has an `x` axis for columns and a `y` axis for rows. Each axis reports the number of sheets, printable span, step, slack, chosen offset and costs. Divide the integers in `seams2` by two to obtain seam positions in mm. For a zero-based sheet index `i`, the printable interval begins at `i * step - offset` in canvas coordinates and extends for `usable` mm. Clip it to the canvas and leave the rest blank. Add the physical margin when translating canvas positions to sheet positions.
+
+## JSON bridge
+
+Build the CommonJS module from the project root with `moon build --target js --release`. The Node example below also works without installing external packages.
+
+```js
+const { plan } = require('./_build/js/release/build/preview/preview.js')
+const input = {
+  w: 350, h: 150, pw: 210, ph: 297, margin: 10, overlap: 10,
+  rotate: false, boxes: [[170, 40, 10, 10, 7]]
+}
+const result = JSON.parse(plan(JSON.stringify(input)))
+console.log(result)
+```
+
+```json
+{
+  "ok": true, "rotated": false, "pw": 210, "ph": 297,
+  "usableW": 190, "usableH": 277, "cols": 2, "rows": 1, "pages": 2,
+  "offsetX": 5, "offsetY": 63, "slackX": 20, "slackY": 127,
+  "seamsX": [180], "seamsY": [],
+  "cost": 0, "centerCost": 7, "centerDistance2": 11
+}
+```
+
+The adapter returns seam positions directly in mm, including half millimetres. `seamsX` lists the x positions of vertical joins and `seamsY` lists the y positions of horizontal joins. Output `pw` and `ph` describe the selected orientation. The baseline `centerCost` uses this same orientation and rounds both centered offsets down. The chosen cost cannot exceed that baseline.
+
+On failure the bridge returns an object such as `{"ok":false,"error":"OVERLAP"}`. All eight input keys are required. Each box is a five-element array in the order `[x, y, width, height, weight]`.
+
+| Code | Requirement |
+| --- | --- |
+| JSON | Valid JSON, unique keys, at most 65,536 UTF-16 code units, within the core parser's depth limit. |
+| SCHEMA | Exact field names, integer numeric values within Int32 bounds, boolean rotation flag and an array of numeric arrays. |
+| CANVAS | Width and height from 1 through 100,000 mm. |
+| PAPER | Width and height from 1 through 2,000 mm. |
+| MARGIN | Uniform nonnegative margin leaving a positive printable area. |
+| OVERLAP | Nonnegative overlap smaller than both printable dimensions. |
+| BOXES | Up to 256 protected rectangles. |
+| BOX | Five values, positive dimensions, inside the canvas, weight from 1 through 1,000. |
+| PAGES | At least one allowed orientation must fit in 400 sheets or fewer. |
+
+The adapter checks the decimal scale before accepting integral values. This prevents nonintegral literals from silently rounding to zero or an adjacent integer during JSON decoding. A client that has already rounded its inputs must validate the original measurements separately.
+
+## Geometry and optimization
+
+For one canvas axis of length `L`, let `U = paper - 2 * margin`, `O = overlap` and `D = U - O`. The first sheet covers `U` and every extra sheet adds `D`. Choose one sheet if `L <= U`. Otherwise choose `1 + ceil((L - U) / D)` sheets. With count `n`, the unused span is `S = U + (n - 1) * D - L`. Every integer offset from 0 through `S` covers the whole axis.
+
+The midpoint of overlap number `i`, starting at 1, lies at `i * D + O/2 - offset`. A rectangle spanning `[a,b]` incurs its weight exactly when
+
+```text
+2a < 2iD + O - 2 * offset < 2b
+```
+
+This strict test allows edge contact and keeps odd overlaps exact. Each crossing counts separately. A rectangle crossed once in each direction adds its weight twice. Different rectangles can overlap and their penalties add.
+
+For each seam and rectangle the condition gives a contiguous interval of integer offsets. The planner adds the weight at the first valid offset and subtracts it one past the last. A prefix sum then gives every offset's score. The time per axis is `O((n - 1) * (B + 1) + S + 1)` for `B` boxes. Apart from the returned seams the planner needs `O(S + 1)` extra space. An axis that fits on one sheet uses the lower centered offset directly.
+
+Compare feasible plans in this order, taking the smallest value at the first difference.
+
+1. Total sheets.
+2. Sum of crossing weights.
+3. `centerDistance2 = abs(2 * offsetX - slackX) + abs(2 * offsetY - slackY)`.
+4. Original paper orientation before rotated paper.
+5. Smaller x offset, then smaller y offset.
+
+For fixed orientation the two crossing scores add, and the two centering distances add. Every x offset can be combined with every y offset. Minimizing these quantities independently per axis therefore achieves the global optimum inside this grid model. Each orientation is checked separately. With at most 400 sheets there are at most 399 full grid seams. The maximum possible cost is `399 * 256 * 1000 = 102144000`, which fits Int32.
+
+## Verification and limits
+
+Run `moon fmt --check`, `moon check`, `moon build`, `moon test`, and `moon test --target js`. After the release JS build, run `node tools/check-oracle.cjs` for an independent comparison with exhaustive two-axis enumeration. The CommonJS build may print a notice about TypeScript declarations being available only for ESM.
+
+A protected region is a soft preference. The planner may accept a crossing to save paper or when every placement crosses a region. Only the centerline is scored. A wide overlap, trim tolerance or physical misalignment can still affect a protected feature. Expand sensitive rectangles to include the clearance you need. Use actual-size printing and verify a calibration length before printing the full set.

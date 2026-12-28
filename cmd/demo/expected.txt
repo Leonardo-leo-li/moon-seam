@@ -1,0 +1,5 @@
+A4, 1:1 scale, 10 mm margins and overlap
+2 columns x 1 row, 2 sheets
+Canvas origin inside the printable grid: (5, 63) mm
+Vertical seam at x = 180 mm
+Crossing cost: centered 7, planned 0
