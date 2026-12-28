@@ -56,7 +56,11 @@ pub struct Layout {
 // U + (n - 1) * step must cover length. A single page can fit even when
 // length is less than overlap, so avoid an unguarded ceiling formula.
 fn sheet_count(length : Int32, usable : Int32, step : Int32) -> Int32 {
-  if length <= usable { 1 } else { 1 + (length - usable + step - 1) / step }
+  if length <= usable {
+    1
+  } else {
+    1 + (length - usable + step - 1) / step
+  }
 }
 
 ///|
@@ -76,8 +80,15 @@ fn choose_axis(
   let center = slack / 2
   if count == 1 {
     return {
-      count, usable, step, slack, offset: center, seams2: [], cost: 0,
-      center_cost: 0, center_distance2: slack % 2,
+      count,
+      usable,
+      step,
+      slack,
+      offset: center,
+      seams2: [],
+      cost: 0,
+      center_cost: 0,
+      center_distance2: slack % 2,
     }
   }
   let delta = Array::make(slack + 2, 0)
@@ -121,8 +132,15 @@ fn choose_axis(
     seams2.push(2 * (i * step - offset) + overlap)
   }
   {
-    count, usable, step, slack, offset, seams2, cost: best_cost,
-    center_cost, center_distance2: distance,
+    count,
+    usable,
+    step,
+    slack,
+    offset,
+    seams2,
+    cost: best_cost,
+    center_cost,
+    center_distance2: distance,
   }
 }
 
@@ -141,7 +159,13 @@ fn candidate(req : Request, rotated : Bool) -> Layout? {
   let x = choose_axis(req.w, uw, cols, req.overlap, req.boxes, true)
   let y = choose_axis(req.h, uh, rows, req.overlap, req.boxes, false)
   Some({
-    rotated, pw, ph, x, y, pages: cols * rows, cost: x.cost + y.cost,
+    rotated,
+    pw,
+    ph,
+    x,
+    y,
+    pages: cols * rows,
+    cost: x.cost + y.cost,
     center_cost: x.center_cost + y.center_cost,
     center_distance2: x.center_distance2 + y.center_distance2,
   })
@@ -180,9 +204,14 @@ pub fn plan(req : Request) -> Result[Layout, String] {
     return Err("BOXES")
   }
   for box in req.boxes {
-    if box.x < 0 || box.y < 0 || box.w < 1 || box.h < 1 ||
-       box.x > req.w - box.w || box.y > req.h - box.h ||
-       box.weight < 1 || box.weight > 1000 {
+    if box.x < 0 ||
+      box.y < 0 ||
+      box.w < 1 ||
+      box.h < 1 ||
+      box.x > req.w - box.w ||
+      box.y > req.h - box.h ||
+      box.weight < 1 ||
+      box.weight > 1000 {
       return Err("BOX")
     }
   }

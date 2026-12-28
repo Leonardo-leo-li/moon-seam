@@ -12,32 +12,104 @@ priv struct WireInput {
 }
 
 ///|
+// The JSON decoder reads numbers as doubles. A tiny fraction can round to
+// zero or a nearby integer. Check the exact decimal scale of each validated
+// JSON number before using it as an integral measurement or weight.
+fn integral_literal(token : String) -> Bool {
+  let mut fractional = false
+  let mut in_exponent = false
+  let mut digits_after_point = 0
+  let mut trailing_zeros = 0
+  let mut nonzero = false
+  let mut sign = 1
+  let mut exponent = 0
+  for c in token.iter() {
+    if in_exponent {
+      if c == '-' {
+        sign = -1
+      } else if c != '+' {
+        // No literal can contain this many fractional digits in one request.
+        exponent = (10 * exponent + c.to_int() - '0').min(65537)
+      }
+    } else if c == 'e' || c == 'E' {
+      in_exponent = true
+    } else if c == '.' {
+      fractional = true
+    } else if c != '-' {
+      if fractional {
+        digits_after_point += 1
+      }
+      if c == '0' {
+        trailing_zeros += 1
+      } else {
+        trailing_zeros = 0
+        nonzero = true
+      }
+    }
+  }
+  !nonzero || digits_after_point - trailing_zeros <= sign * exponent
+}
+
+///|
+fn all_integral(value : Json) -> Bool {
+  match value {
+    Number(_, repr~) =>
+      match repr {
+        Some(token) => integral_literal(token)
+        None => false
+      }
+    Object(fields) => fields.values().all(all_integral)
+    Array(items) => items.iter().all(all_integral)
+    _ => true
+  }
+}
+
+///|
 fn decode(input : String) -> Result[@seam.Request, String] {
   if input.length() > 65536 {
     return Err("JSON")
   }
-  let parsed = try @json.parse(input[:], reject_duplicate_keys=true) catch {
+  let parsed = @json.parse(
+    input[:],
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
     _ => return Err("JSON")
   }
   guard parsed is Object(fields) && fields.length() == 8 else {
     return Err("SCHEMA")
   }
-  let wire : WireInput = try @json.from_json(parsed) catch {
+  let wire : WireInput = @json.from_json(parsed) catch {
     _ => return Err("SCHEMA")
   }
   if wire.boxes.length() > 256 {
     return Err("BOXES")
+  }
+  if !all_integral(parsed) {
+    return Err("SCHEMA")
   }
   let boxes : Array[@seam.Region] = []
   for item in wire.boxes {
     if item.length() != 5 {
       return Err("BOX")
     }
-    boxes.push({ x: item[0], y: item[1], w: item[2], h: item[3], weight: item[4] })
+    boxes.push({
+      x: item[0],
+      y: item[1],
+      w: item[2],
+      h: item[3],
+      weight: item[4],
+    })
   }
   Ok({
-    w: wire.w, h: wire.h, pw: wire.pw, ph: wire.ph,
-    margin: wire.margin, overlap: wire.overlap, rotate: wire.rotate, boxes,
+    w: wire.w,
+    h: wire.h,
+    pw: wire.pw,
+    ph: wire.ph,
+    margin: wire.margin,
+    overlap: wire.overlap,
+    rotate: wire.rotate,
+    boxes,
   })
 }
 

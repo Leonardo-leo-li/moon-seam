@@ -1,0 +1,55 @@
+// Generated file, DON'T EDIT IT
+package "Leonardo-leo-li/moon-seam"
+
+// Values
+pub fn plan(Request) -> Result[Layout, String]
+
+// Errors
+
+// Types and methods
+pub struct Axis {
+  count : Int32
+  usable : Int32
+  step : Int32
+  slack : Int32
+  offset : Int32
+  seams2 : Array[Int32]
+  cost : Int32
+  center_cost : Int32
+  center_distance2 : Int32
+}
+
+pub struct Layout {
+  rotated : Bool
+  pw : Int32
+  ph : Int32
+  x : Axis
+  y : Axis
+  pages : Int32
+  cost : Int32
+  center_cost : Int32
+  center_distance2 : Int32
+}
+
+pub(all) struct Region {
+  x : Int32
+  y : Int32
+  w : Int32
+  h : Int32
+  weight : Int32
+}
+
+pub(all) struct Request {
+  w : Int32
+  h : Int32
+  pw : Int32
+  ph : Int32
+  margin : Int32
+  overlap : Int32
+  rotate : Bool
+  boxes : Array[Region]
+}
+
+// Type aliases
+
+// Traits
