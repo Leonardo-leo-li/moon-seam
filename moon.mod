@@ -1,6 +1,6 @@
 name = "Leonardo-leo-li/moon-seam"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -10,4 +10,4 @@ license = "MIT"
 
 keywords = [ "printing", "poster", "tiling", "layout" ]
 
-description = "Plan full-size tiled printing while avoiding seams through protected areas."
+description = "Plan full-size tiled posters with weighted protected areas, cutting clearance and an optional sheet budget."
