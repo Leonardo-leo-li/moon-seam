@@ -1,6 +1,14 @@
 # MoonSeam
 
-**[立即体验 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
+**[海报对照 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · **[336 页书页实验 · Book layouts](https://leonardo-leo-li.github.io/moon-seam/books/)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
+
+**多给两张纸，拼缝会更好吗？** 在 594 mm 长边、0 mm 余量下，[004](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-004) 和 [027](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-027) 的区域代价都从 5 降到 4，但行框穿越次数分别从 22 变为 21 和 23。再看 [841 mm 的反例](https://leonardo-leo-li.github.io/moon-seam/books/#841-0-045)，从图下选一条拼缝，看看为什么分数更低，行框穿越次数反而更多。
+
+045 号样本右图中，选 X = 113 mm 和 X = 293 mm。两条竖缝各记 1 分，却各穿过 28 个行框，加上 2 次横向穿越，共 58 次。
+
+The solver sees regions. Text lines are held back for a separate geometric check.
+Explore both outcomes across 336 annotated pages in the browser. These are simulations.
+[Methods and results](https://github.com/Leonardo-leo-li/moon-seam/tree/main/.github/pages/books) · [Data credits and terms](https://github.com/Leonardo-leo-li/moon-seam/blob/main/.github/pages/books/ATTRIBUTION.md) (adapted data and plots under CC BY-SA 4.0, MoonSeam code under MIT).
 
 同一张海报，给标题和太阳各留 8 mm。最省纸的 4 张方案代价为 8 分，换成 6 张居中反而是 10 分。移动拼缝后，同样 6 张可以降到 0 分。再试试从 [26 mm](https://leonardo-leo-li.github.io/moon-seam/#pad=26&extra=4) 调到 [27 mm](https://leonardo-leo-li.github.io/moon-seam/#pad=27&extra=20)，看看为什么再加纸也避不开。
 

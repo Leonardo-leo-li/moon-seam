@@ -1,0 +1,11 @@
+# Data credits and terms
+
+**[OCR-D-GT-VD-SBB, version 1_v0.0.2](https://github.com/OCR-D/OCR-D-GT-VD-SBB/tree/481f7235acfc1f78e88b3c2f22f551595c3f2032)** (2025-11-26), by Konstantin Baierer, Clemens Neudecker, Jörg Lehmann, Mike Gerber and Maria Federbusch. Staatsbibliothek zu Berlin – Berlin State Library (SBB), OCR-D and Mensch.Maschine.Kultur. See the [original citation](CITATION.cff) for contributor identifiers, funding and provenance.
+
+The upstream files carry different labels. The [README](https://github.com/OCR-D/OCR-D-GT-VD-SBB/blob/481f7235acfc1f78e88b3c2f22f551595c3f2032/README.md), [citation](https://github.com/OCR-D/OCR-D-GT-VD-SBB/blob/481f7235acfc1f78e88b3c2f22f551595c3f2032/CITATION.cff) and [metadata](https://github.com/OCR-D/OCR-D-GT-VD-SBB/blob/481f7235acfc1f78e88b3c2f22f551595c3f2032/METADATA.yml) specify [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [license file](https://github.com/OCR-D/OCR-D-GT-VD-SBB/blob/481f7235acfc1f78e88b3c2f22f551595c3f2032/LICENSE.md) contains [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Copies of the [license text](LICENSE-DATA.md) and citation are preserved verbatim. The original notices remain in place.
+
+MoonSeam contributors selected the usable annotations, converted polygons to bounding rectangles, scaled and redrew them, overlaid computed seams and calculated comparison tables. No page scans or transcriptions are included. The fixture `geometry.json.gz`, adapted diagrams, `results.csv`, `stats.json` and associated result tables are shared under **[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** to the extent we hold rights in the adaptations. Please retain credit, link to the source and license, note your changes and share adaptations on the same terms. [Link to this credit when redistributing results](https://github.com/Leonardo-leo-li/moon-seam/blob/main/.github/pages/books/ATTRIBUTION.md).
+
+No warranty is offered. Use of this dataset does not imply endorsement by its authors or institutions. The comparison code remains under the [MoonSeam MIT license](../../../LICENSE). The built page includes the project and MoonBit Core notices.
+
+源数据的简介和许可全文标注有差异。本项目保留两种原始标注，对衍生坐标、图表和统计按 CC BY-SA 4.0 共享。转载时请保留署名、来源和许可，注明改动。代码采用 MIT 许可。

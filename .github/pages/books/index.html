@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>MoonSeam · 336 页历史书页拼缝对照</title>
+<meta name="description" content="在同一页历史书页标注上，比较最少用纸和允许加两张的拼缝。切换 336 页和四档设置，在浏览器里运行 MoonBit。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#172f32;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1200px,94vw);margin:auto}
+header,nav,.controls,.row,footer,.legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+header{border-bottom:1px solid #c6d2cc;padding:12px 0}header strong{font-size:19px}header a,footer{font-size:14px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3.4vw,35px);line-height:1.3;letter-spacing:-.04em;margin:16px 0 5px}
+p,span,footer{color:#49615e}h2{font-size:18px}h3{font-size:16px}
+a{color:#006455;text-underline-offset:4px}
+button,select{font-weight:600;font-family:inherit;font-size:14px;padding:7px 11px;border-radius:6px;color:inherit;background:#fffefa;border:1px solid #91a9a5;cursor:pointer}
+button[aria-pressed=true]{background:#194e47;border-color:#194e47;color:white}
+:focus-visible{outline:3px solid #cc6124;outline-offset:2px}
+.controls{margin:14px 0}
+.controls label{display:flex;gap:7px;align-items:center;font-weight:650}
+.controls nav{margin-left:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr minmax(286px,.9fr);gap:14px}
+article,aside{min-width:0;background:#fffefa;border:1px solid #cad5ce;border-radius:9px;overflow:hidden}
+.cap{padding:10px 15px}.cap strong{font-size:18px;color:#13564c}.cap p{font-size:14px}
+article svg{display:block;width:100%;height:clamp(280px,43vh,424px);background:#e6ebe5;padding:9px}
+aside{background:#153c3b;color:#fff;padding:16px 18px;border:0}aside p{color:#d2e6df}
+aside h2{font-size:21px;line-height:1.4;margin-bottom:8px}
+aside hr{border:0;border-top:1px solid #6d8a85;margin:14px 0}
+aside h3{margin-bottom:5px}aside .n{color:#fbdea9;font-weight:750;font-size:20px}
+.bar{display:flex;height:11px;border-radius:3px;overflow:hidden;background:#78928c;margin:12px 0}
+.bar i{display:block;height:100%;background:#a7d7b8}.bar i:nth-child(2){background:#f5cd83}.bar i:nth-child(3){background:#fd815d}
+#extraStats{font-size:13px;line-height:1.6;margin-top:12px;color:#d3e5db}
+.legend{font-size:13px;margin:12px 0 17px;gap:9px 15px}
+.legend b{display:inline-block;width:14px;height:11px;margin-right:6px;vertical-align:middle}
+details,footer{border-top:1px solid #c6d2cc;padding:12px 0}details p{margin:9px 0;max-width:96ch}summary{cursor:pointer;font-weight:650}
+@media(max-width:920px){.grid{grid-template-columns:1fr 1fr}aside{grid-column:1/-1}.controls nav{margin-left:0}.cap{padding:8px}.cap h2{font-size:15px}.cap strong{font-size:15px} .row{gap:4px}article svg{height:310px}}
+@media(max-width:590px){.grid{gap:7px}header span{display:none}article svg{height:248px;padding:5px}.cap p{font-size:12px}.cap h2{font-size:14px}.controls{gap:7px}.controls button{font-size:13px;padding:6px 7px}.controls nav{gap:5px}.legend{gap:6px}.controls label{font-size:13px}.controls select{max-width:155px}}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
+#permalink{margin-left:auto}header a,button{white-space:nowrap}
+article {display:flex;flex-direction:column}
+article .cap {flex:1}
+.inspect {width:100%;border:0;border-top:1px solid #cad5ce;border-radius:0;padding:9px 12px;font-size:14px;color:#13564c}
+@media(max-width:590px){.inspect{font-size:12px;padding:9px 3px}}
+#statsKey{color:#d2e6df;font-size:13px;margin-top:6px}
+.bar{gap:1px;margin-bottom:5px}
+.bar i{min-width:2px}
+.controls select{background:#fffefa}
+@media(max-width:590px){.controls nav{gap:6px}.controls button{font-size:12px;padding:6px}.controls label{gap:4px}.controls select{font-size:13px;padding:6px 4px}#permalink{margin-left:0}header{gap:6px}header a{font-size:13px}nav{gap:10px}}
+</style></head>
+<body>
+<header><strong>MoonSeam　<span>历史书页实验</span></strong>
+<nav><a href="../index.html">海报对照</a><a href="../planner.html">完整规划器</a><a href="results.csv" download>逐页数据 ↓</a></nav></header>
+<main>
+<h1>多给两张纸，拼缝会更好吗？</h1>
+<p>66 部作品，336 页标注。左右两图只改变加纸限额。试试“行框穿越增加”，再从图下选一条拼缝，查看它穿过了哪些行。</p>
+<noscript>请启用 JavaScript 运行 MoonBit，或直接下载<a href="results.csv">逐页数据</a>。</noscript>
+<div class="controls">
+<label>长边 / 余量<select id="group"><option value="594-0">594 / 0 mm</option><option value="594-3">594 / 3 mm</option><option value="841-0">841 / 0 mm</option><option value="841-3">841 / 3 mm</option></select></label>
+<label>样本<select id="page"></select></label>
+<nav aria-label="选择案例"><button id="best">两项都下降</button><button id="risk">行框穿越增加</button><button id="tieCase">行框穿越持平</button><button id="same">没有加纸</button></nav>
+</div>
+<div class="grid">
+<article><div class="cap"><div class="row"><h2>最少用纸</h2><strong id="n0"></strong></div><p id="score0"></p></div><div id="left"></div>
+<select class="inspect" id="seam0" aria-label="检查最少用纸的拼缝"></select></article>
+<article><div class="cap"><div class="row"><h2>最多加 2 张</h2><strong id="n1"></strong></div><p id="score1"></p></div><div id="right"></div>
+<select class="inspect" id="seam1" aria-label="检查允许加纸的拼缝"></select></article>
+<aside aria-live="polite"><h2 id="title"></h2><p id="note"></p><hr>
+<h3 id="batch"></h3><p id="total"></p><div class="bar" aria-hidden="true"><i id="win"></i><i id="tie"></i><i id="loss"></i></div>
+<div id="statsKey">行框穿越　<span style="color:#a7d7b8">减少</span> · <span style="color:#f5cd83">持平</span> · <span style="color:#ff997c">增加</span> · <span style="color:#c3d5d5">未加纸</span></div>
+<p id="parts"></p><div id="extraStats"></div></aside>
+</div>
+<div class="legend">
+<span><b style="background:#cde0d6;border:1px solid #447568"></b>区域保护框</span>
+<span><b style="background:#688589"></b>文字行框</span>
+<span><b style="height:1px;border-top:2px dashed #16343a"></b>拼缝中线</span>
+<span><b style="background:#c3431d"></b>与行框相交处</span>
+<span>同一行框按相交次数计数。</span><a id="permalink" href="#594-0-004">当前样本链接</a></div>
+<details><summary>为什么有的页面更费纸，行框穿越次数还增加了？</summary>
+<p>图下可以单独选中一条拼缝。X 为竖缝离左边的毫米数，Y 为横缝离上边的毫米数。选项中列出单条拼缝的区域分数和行框穿越次数。图上方始终显示整页合计。</p>
+<p>求解器只看到文字区与表格区的外接矩形，每个区域权重为 1。先降低区域穿越代价，再比较纸张数和居中程度。区域内部可能有许多行。行框只用于复验，没有交给求解器。若精细文字比版面分区更重要，应先标出关键行，再核对实际拼缝。</p>
+<p>左侧限额为 0，右侧限额为 2，两侧均采用 A4、10 mm 留白与 10 mm 重叠，朝向自动。两档长边分别为 594 和 841 mm，保护框向外扩展 0 或 3 mm。样本编号按来源文件路径排序，保留跳号。示例按钮按来源顺序选择当前配置下第一份符合条件的样本。零分表示中线避开保护框内部。压在边界上不计分。图面重绘自矩形坐标，不含原书图像或文字。</p>
+<p>这批标注用于比较算法的几何结果，同一作品可能占多页。结果不能外推为阅读体验或实体打印精度。<a href="results.csv">逐页结果 CSV</a> · <a href="stats.json">分组结果</a> · <a href="https://github.com/Leonardo-leo-li/moon-seam/tree/@@REF@@/.github/pages/books">复算步骤 ↗</a></p></details>
+<details><summary>数据出处、修改与共享许可 · CC BY-SA 4.0</summary>
+<p>来源为 Staatsbibliothek zu Berlin – Berlin State Library（OCR-D / MMK）的 <a href="https://github.com/OCR-D/OCR-D-GT-VD-SBB/tree/481f7235acfc1f78e88b3c2f22f551595c3f2032">OCR-D-GT-VD-SBB</a>，版本 1_v0.0.2，2025-11-26。作者为 Konstantin Baierer、Clemens Neudecker、Jörg Lehmann、Mike Gerber、Maria Federbusch。</p>
+<p>从 348 份标注中排除 12 份缺少适用区域的文件，提取外接矩形、缩放、重绘并计算拼缝及统计。源项目说明、引文和元数据标注 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，<a href="https://github.com/OCR-D/OCR-D-GT-VD-SBB/blob/481f7235acfc1f78e88b3c2f22f551595c3f2032/LICENSE.md">许可全文</a>为 CC BY-SA 4.0。MoonSeam 对衍生坐标、图表与结果的贡献按 <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 共享。保留原始标注。无担保，原作者和机构未为本实验背书。<a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/.github/pages/books/ATTRIBUTION.md">来源与引用 ↗</a></p></details>
+<details><summary>代码许可与第三方声明</summary><pre>@@NOTICES@@</pre></details>
+</main>
+<footer><span>仅验证几何结果 · Codex 协助实现和测试 · 数据与图表 CC BY-SA 4.0</span><a href="https://github.com/Leonardo-leo-li/moon-seam/tree/@@REF@@">MoonBit 源码 @@LABEL@@ ↗</a></footer>
+<script>
+@@ENGINE@@
+const pages = @@DATA@@;
+const statistics = @@GROUPS@@;
+const el = id => document.getElementById(id);
+const ids = Object.keys(pages);
+for(const id of ids) {
+  const opt=document.createElement('option');
+  opt.value=id;
+  opt.textContent='编号 '+id.padStart(3,'0');
+  el('page').append(opt);
+}
+function render(id) {
+  const key=el('group').value;
+  const g=statistics[key];
+  el('page').value=String(id);
+  const hash='#'+key+'-'+String(id).padStart(3,'0');
+  el('permalink').href=hash;
+  if (location.protocol==='https:' || location.protocol==='http:') {
+    if (location.hash!==hash) history.replaceState(null,'',hash);
+  }
+  const [L,pad]=key.split('-').map(Number);
+  const [W,H,regions,lines,scores]=pages[id];
+  const w=Math.round(L*W/Math.max(W,H)), h=Math.round(L*H/Math.max(W,H));
+  const boxes=regions.map(([a,b,c,d])=>{
+    const x=Math.floor(a*w/W), y=Math.floor(b*h/H);
+    return [x,y,Math.ceil(c*w/W)-x,Math.ceil(d*h/H)-y,1];
+  });
+  const request=JSON.stringify({w,h,pw:210,ph:297,margin:10,overlap:10,rotate:true,boxes});
+  function draw(budget,side) {
+    const p=JSON.parse(engine.plan_with_budget(request,pad,budget));
+    if(!p.ok)throw Error('Unexpected layout');
+    const blue=[];
+    const line=(x,y,X,Y)=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'"/>';
+    const seams = [
+      ...p.seamsX.map(v=>({axis:0,v,path:line(v,0,v,h),hits:[]})),
+      ...p.seamsY.map(v=>({axis:1,v,path:line(0,v,w,v),hits:[]}))
+    ];
+    for (const s of seams) {
+      const k=s.axis;
+      s.cost=boxes.filter(b=>b[k]-pad<s.v && s.v<b[k]+b[k+2]+pad).length;
+    }
+    for(const [a,b,c,d] of lines) {
+      const x=a*w/W,y=b*h/H,r=c*w/W,t=d*h/H;
+      blue.push('<rect x="'+x+'" y="'+y+'" width="'+(r-x)+'" height="'+(t-y)+'"/>');
+      for (const {axis,v,hits} of seams) {
+        if (axis===0 && a*w<v*W && v*W<c*w) hits.push(line(v,y,v,t));
+        if (axis===1 && b*h<v*H && v*H<d*h) hits.push(line(x,v,r,v));
+      }
+    }
+    const hits=seams.reduce((n,s)=>n+s.hits.length,0);
+    if (seams.reduce((n,s)=>n+s.cost,0)!==p.cost) throw Error('Seam cost mismatch');
+    const r=boxes.map(([x,y,a,b])=>'<rect x="'+(x-pad)+'" y="'+(y-pad)+'" width="'+(a+2*pad)+'" height="'+(b+2*pad)+'"/>').join('');
+    const facts=[p.pages,p.cost,hits];
+    const i=budget?1:0;
+    if(!facts.every((n,k)=>scores[key][3*i+k]===n))throw Error('Reference mismatch');
+    const title='区域代价 '+p.cost+' · 行框穿越 '+hits+' 次';
+    el('n'+i).textContent=p.pages+' 张';
+    el('score'+i).textContent=title;
+    const menu=el('seam'+i);
+    menu.replaceChildren();
+    const labels=['全部拼缝 · 逐条查看',...seams.map(s=>
+      (s.axis?'Y':'X')+' '+s.v+' mm · '+s.cost+' 分 · '+s.hits.length+' 次')];
+    labels.forEach((label,n)=>{
+      const option=document.createElement('option');
+      option.textContent=label;
+      option.value=String(n);
+      menu.append(option);
+    });
+    menu.value='0';
+    function showSeam() {
+      const n=Number(menu.value);
+      const selected=n ? [seams[n-1]] : seams;
+      const description=n ? labels[n] : title;
+      el(side).innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+p.pages+' 张，'+description+'">'+
+        '<rect width="100%" height="100%" fill="#fffdf5"/>'+
+        '<g fill="#dcebe3" stroke="#3a7264" stroke-width="1.8">'+r+'</g>'+
+        '<g fill="#819a9b" stroke="#fffdf5" stroke-width="1.25" opacity=".82">'+blue.join('')+'</g>'+
+        '<g stroke="#162f36" stroke-width="3" stroke-dasharray="9 4">'+selected.map(s=>s.path).join('')+'</g>'+
+        '<g stroke="#c43a13" stroke-width="4">'+selected.flatMap(s=>s.hits).join('')+'</g></svg>';
+    }
+    menu.onchange=showSeam;
+    showSeam();
+    return facts;
+  }
+  const [a,b,c]=draw(0,'left'), [x,y,z]=draw(2,'right');
+  el('title').textContent=a===x?'没有加纸，两幅图相同':z<c?'区域代价和行框穿越都下降':z===c?'区域代价降低，行框穿越持平':'区域代价降低，行框穿越反而增加';
+  el('note').textContent=a===x?'在给定限额下，没有代价更低的方案。同分时优先保留较少的纸张。':
+    '多用 '+(x-a)+' 张，区域代价减少 '+(b-y)+'。'+(z===c?'行框穿越次数不变。':'行框穿越'+(z<c?'减少 ':'增加 ')+Math.abs(z-c)+' 次。')+'行框只参与复验，不参与排版。';
+  el('batch').textContent=L+' mm 长边 · '+pad+' mm 余量';
+  el('total').innerHTML='336 页中有 <span class="n">'+g.improved+'</span> 页降低区域代价，另外 '+(336-g.improved)+' 页没有加纸。';
+  for(const [k,n] of [['win',g.moreAndFewerHits],['tie',g.moreAndSameHits],['loss',g.moreAndWorseHits]])el(k).style.width=100*n/336+'%';
+  el('parts').textContent='在改善的 '+g.improved+' 页中，行框穿越减少 '+g.moreAndFewerHits+' 页，持平 '+g.moreAndSameHits+' 页，增加 '+g.moreAndWorseHits+' 页。';
+  el('extraStats').textContent='总用纸 '+g.basePaper.toLocaleString('en-US')+' → '+g.extraPaper.toLocaleString('en-US')+' 张，行框穿越合计 '+g.baseHits.toLocaleString('en-US')+' → '+g.extraHits.toLocaleString('en-US')+' 次。';
+  for(const [k,n] of [['best',g.firstBoth],['risk',g.firstWorse],['tieCase',firstTie(key)],['same',firstSame(key)]])el(k).setAttribute('aria-pressed',String(+id===+n));
+}
+function firstTie(key) {
+  return ids.find(id=>{
+    const [a,,c,x,,z]=pages[id][4][key];
+    return a!==x && c===z;
+  });
+}
+function firstSame(key){return ids.find(id=>pages[id][4][key][0]===pages[id][4][key][3])}
+el('group').onchange=el('page').onchange=()=>render(el('page').value);
+el('best').onclick=()=>render(statistics[el('group').value].firstBoth);
+el('risk').onclick=()=>render(statistics[el('group').value].firstWorse);
+el('same').onclick=()=>render(firstSame(el('group').value));
+el('tieCase').onclick=()=>render(firstTie(el('group').value));
+function openCase() {
+  const m = /^#(594|841)-(0|3)-([0-9]{3})$/.exec(location.hash);
+  if (m && ids.includes(String(+m[3]))) {
+    el('group').value=m[1]+'-'+m[2];
+    render(+m[3]);
+  } else {
+    el('group').value='594-0';
+    render(4);
+  }
+}
+window.onhashchange=openCase;
+openCase();
+</script></body></html>
