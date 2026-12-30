@@ -1,4 +1,4 @@
-// Rebuild the normal single-file viewer first, then assemble the three Pages files.
+// Rebuild the normal single-file viewer first, then assemble GitHub Pages.
 // No network, external assets or browser-side package installs are needed.
 'use strict';
 const fs = require('node:fs');
@@ -33,8 +33,15 @@ const scripts = [
   presets,
   artwork[0] + '\n' + read('ui.js')
 ].map(inline).join('\n');
+// Only the repository contains the separately licensed book fixture.
+const books = path.resolve(__dirname, '../../.github/pages/books/build.cjs');
+const withBooks = fs.existsSync(books);
+if (!withBooks && process.env.GITHUB_REPOSITORY === 'Leonardo-leo-li/moon-seam') {
+  throw Error('Missing book comparison in repository checkout');
+}
 const index = inject(read('index.html'), {
-  REF: ref, LABEL: ref.slice(0, 7), NOTICES: notices, SCRIPTS: scripts
+  REF: ref, LABEL: ref.slice(0, 7), NOTICES: notices, SCRIPTS: scripts,
+  BOOKS: withBooks ? 'books/index.html' : 'https://leonardo-leo-li.github.io/moon-seam/books/'
 });
 // Keep _build/MoonSeam.html usable as a separate offline tool. The hosted copy
 // additionally accepts a bounded pair of numbers from the comparison.
@@ -46,10 +53,12 @@ const csv = checkPoster(index, planner, js);
 const files = { 'index.html': index, 'planner.html': planner, 'poster.csv': csv };
 fs.mkdirSync(site, { recursive: true });
 for (const entry of fs.readdirSync(site, {withFileTypes: true})) {
+  if (withBooks && entry.isDirectory() && entry.name === 'books') continue;
   if (!entry.isFile() || !Object.hasOwn(files, entry.name)) {
     throw Error('Unexpected output in _build/pages: ' + entry.name);
   }
 }
+if (withBooks) require(books).buildBooks({site,ref,js,notices,inject});
 for (const [file, contents] of Object.entries(files)) {
   fs.writeFileSync(path.join(site, file), contents);
 }

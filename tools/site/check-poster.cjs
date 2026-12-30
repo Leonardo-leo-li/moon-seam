@@ -8,8 +8,10 @@ function checkPoster(index, planner, js) {
     assert.doesNotMatch(page, /@@[A-Z]+@@|<script[^>]*src=|<link[^>]*stylesheet/i);
   }
   assert.ok(planner.includes('id="compare"') && planner.includes('href="./index.html"'));
+  const bookLinks = ['books/index.html','https://leonardo-leo-li.github.io/moon-seam/books/'];
+  assert.ok(bookLinks.some(href => index.includes('href="'+href+'"')));
   for (const [, href] of index.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-    assert.ok(['#why', 'poster.csv', 'planner.html'].includes(href) ||
+    assert.ok(['#why', 'poster.csv', 'planner.html', ...bookLinks].includes(href) ||
       href.startsWith('https://github.com/Leonardo-leo-li/moon-seam'), href);
   }
   const scripts = [...index.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)].map(x => x[1]);
