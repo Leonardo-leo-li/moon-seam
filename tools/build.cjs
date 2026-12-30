@@ -10,3 +10,6 @@ const html=read(path.join(__dirname,'template.html')).replace('@@JS@@',()=>js).r
 if(/@@JS@@|@@LICENSE@@|<script[^>]*src=/i.test(html))throw Error('Unexpected template');
 fs.writeFileSync(path.join(root,'_build/MoonSeam.html'),html);
 console.log('Built _build/MoonSeam.html');
+
+// Reuse the exact compiler output and licenses in the comparison page.
+module.exports = { html, js, notices };

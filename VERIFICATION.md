@@ -15,7 +15,27 @@ moon build --target js --release preview
 node tools/check-budget-frontier.cjs
 node tools/build.cjs
 node tools/check-viewer.cjs
+node tools/site/build.cjs
 ```
+
+## Interactive comparison
+
+Open [the demo](https://leonardo-leo-li.github.io/moon-seam/) or `_build/pages/index.html`.
+At 8 mm with two extra sheets allowed, the three costs are 8, 10 and 0.
+Use **采用零穿越上限** to reach 23 mm. One more millimetre forces a cost of 5.
+At 26 mm with four extra sheets allowed, eight sheets can still avoid both boxes.
+At 27 mm, the protected horizontal span is 283 mm, wider than the maximum
+printable width of 277 mm. Even with twenty extra sheets allowed the best cost
+is 5, achieved with six sheets. **打开规划器** carries the two settings to the full viewer.
+
+[The checker](tools/site/check-poster.cjs) reconstructs sheet intervals and
+scores independently for this one synthetic poster. It enumerates 96,120
+integer placements across eight grids for each of 51 clearances, then checks
+all 21 allowances. It compares page counts, orientation, grid, offsets, cuts
+and scores for three layouts at each of 1,071 settings, plus the 21 clearance
+limits. The build writes [poster.csv](https://leonardo-leo-li.github.io/moon-seam/poster.csv)
+from the checked results. These checks cover geometry only. Use the
+[registration chart](#two-sheet-registration-check) to measure a printer.
 
 ## What changes
 
