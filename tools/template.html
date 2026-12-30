@@ -28,8 +28,8 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 <button id="trial">试算 8 mm 余量，最多加 2 张</button>
 <button id="proof">载入双页试印图 · A4 竖向</button>
 <h2>保护区域</h2>
-<small>在右图拖出矩形，或每行输入左边距、上边距、宽、高、权重。余量向四周扩展保护框，每次穿过按权重计分。</small>
-<textarea id="boxes" aria-label="保护框坐标" rows="3" spellcheck="false">215 43 50 50 8
+<small id="format">在右图拖出矩形，或每行输入左边距、上边距、宽、高、权重。用空格、中英文逗号或制表符分隔五个整数。坐标为零时请写 0，不可留空。</small>
+<textarea id="boxes" aria-label="保护框坐标" aria-describedby="format warn" rows="3" spellcheck="false">215 43 50 50 8
 36 153 126 24 5</textarea>
 <div class="row"><button id="undo">撤销末框</button><button id="clear">清空保护框</button></div>
 <div id="warn" role="alert"></div>
@@ -56,17 +56,25 @@ header,main,footer{max-width:1210px;margin:auto;padding:0 26px}header{display:fl
 const mod={exports:{}};(function(module,exports){
 @@JS@@
 })(mod,mod.exports);
-const $=s=>document.getElementById(s),txt=(i,v)=>{$(i).textContent=v},num=i=>$(i).valueAsNumber;
+const $=s=>document.getElementById(s),txt=(i,v)=>{$(i).textContent=v};
+// Check the spelling before conversion. Number('') and Number('1e-900')
+// both become 0, which is a valid coordinate with a different meaning.
+function integer(token){
+ if(!/^[0-9]+$/.test(token))return NaN;
+ const n=Number(token);
+ return Number.isSafeInteger(n)?n:NaN;
+}
+const num=i=>integer($(i).value);
 let sample=true,proof=false,url='',mode='opt',active=null,anchor=null,ratio=0,limit=null;
 const art='<rect width="480" height="330" fill="#f5e6c9"/><circle cx="240" cy="68" r="23" fill="#d55730"/><path fill="#b3c6bc" d="M0 142L83 92 163 136 240 113 322 61 480 170V330H0Z"/><path fill="#557f7c" d="M0 116L139 201 291 126 370 151 480 94V330H0Z"/><path fill="#164954" d="M0 238L87 203 195 242 312 207 382 175 480 183V330H0Z"/><path fill="#eab371" d="M361 192Q313 215 335 229T275 258Q249 272 301 330H369Q263 273 311 260T350 226Q332 208 361 192"/><g font-family="Arial,sans-serif" fill="#173e43"><text x="27" y="37" font-size="11" letter-spacing="3">FIELD NOTES    /    03</text><rect x="36" y="153" width="126" height="24" fill="#f5e6c9"/><text x="43" y="171" font-weight="700" font-size="18" letter-spacing="3">HIGHLAND</text><text x="26" y="309" fill="#eee5ca" font-size="10" letter-spacing="2">SILHOUETTES OF THE RIDGE</text></g>';
 function artwork(r){
  if(!sample)return '<image href="'+url+'" width="'+r.w+'" height="'+r.h+'" preserveAspectRatio="none"/>';
- const [w,h,content]=proof?[350,227,proofArtwork()]:[480,330,art];
- return '<g transform="scale('+(r.w/w)+' '+(r.h/h)+')">'+content+'</g>';
+ if(proof)return proofArtwork(r.overlap);
+ return '<g transform="scale('+(r.w/480)+' '+(r.h/330)+')">'+art+'</g>';
 }
 // Ink-saving registration chart. All geometry is in artwork millimetres.
 // The protected mark is entirely inside [170,180] x [106,121].
-function proofArtwork(){
+function proofArtwork(overlap){
  let s='';
  function line(a,b,x,y,k=.22){s+='<line x1="'+a+'" y1="'+b+'" x2="'+x+'" y2="'+y+'" stroke="#183d40" stroke-width="'+k+'"/>'}
  function circle(x,y,r){s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#183d40" stroke-width=".22"/>'}
@@ -74,8 +82,8 @@ function proofArtwork(){
  for(const x of [6,344])for(const y of [6,221]){
    line(x,y,x+(x===6?7:-7),y);line(x,y,x,y+(y===6?7:-7));
  }
- label(16,19,5,'MoonSeam   /   01');label(16,31,4,'350 x 227 mm     /     10 mm overlap');
- label(214,19,5,'MoonSeam   /   02');label(214,31,4,'Two A4 sheets     /     100%');
+ label(16,19,5,'MoonSeam');label(16,31,4,'350 x 227 mm     /     '+overlap+' mm overlap');
+ label(214,19,5,'MoonSeam');label(214,31,4,'Registration chart     /     100%');
  for(const y of [24,203]){
    line(175,y,195,y);line(185,y-7,185,y+7);
    circle(185,y,2);circle(185,y,4);
@@ -98,7 +106,7 @@ function proofArtwork(){
  }
  line(171,120,171,107,1);line(171,107,175,114,1);line(175,114,179,107,1);line(179,107,179,120,1);
  label(105,116,4,'Protected mark');line(140,114,165,114);
- label(202,124,4,'5 mm test  /  X = 185 mm');line(186,123,199,123);
+ label(202,124,4,'Target  /  X = 185 mm');line(186,123,199,123);
  for(let i=0;i<4;i++){
    const y=165+8*i;
    line(120,y,179,y);line(179,y,191,y+4);line(191,y+4,248,y+4);
@@ -109,21 +117,51 @@ function proofArtwork(){
 function request(){
  let [pw,ph]=$('sheet').value.split(',').map(Number);
  if($('dir').value==='swap')[pw,ph]=[ph,pw];
- const boxes=$('boxes').value.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.trim().split(/[ ,，\t]+/).map(Number));
+ if(proof&&(num('w')!==350||num('h')!==227)){
+  return {error:'试印图需要 350 × 227 mm 原尺寸。请重新载入双页试印图。'};
+ }
+ const boxes=[],names=['左边距 X','上边距 Y','宽','高','权重'];
+ for(const [i,line] of $('boxes').value.split(/\r\n?|\n/).entries()){
+  // Spaces may repeat. Commas and tabs always mark a field boundary,
+  // including the first and last one in a pasted row.
+  if(!line.includes('\t')&&!line.trim())continue;
+  const prefix='保护框第 '+(i+1)+' 行',row=[];
+  for(const part of line.split(/[,，\t]/)){
+   for(const token of part.trim().split(/ +/)){
+    if(row.length===5)return {error:prefix+'多出一列。每行需要五个整数。'};
+    const field=prefix+'的'+names[row.length];
+    if(!token)return {error:field+'为空。坐标为零时请写 0。'};
+    const n=integer(token);
+    if(!Number.isSafeInteger(n))return {error:field+'需要用十进制数字填写整数。'};
+    // The adapter decodes Int32. Keep the row context for excessively
+    // large values instead of falling back to a generic schema error.
+    if(n>2147483647)return {error:field+'过大，请检查数值和单位。'};
+    row.push(n);
+   }
+  }
+  if(row.length!==5)return {error:prefix+'只有 '+row.length+' 项。请按顺序填写左边距、上边距、宽、高、权重。'};
+  boxes.push(row);
+ }
  return {w:num('w'),h:num('h'),pw,ph,margin:num('margin'),overlap:num('overlap'),rotate:$('dir').value==='auto',boxes};
 }
 function plan(){
  active=null;anchor=null;$('prints').replaceChildren();$('warn').textContent='';
  limit=null;$('applyLimit').hidden=true;txt('limitText','');
  const r=request(),padding=num('pad'),budget=num('budget'),payload=JSON.stringify(r);
- const best=JSON.parse(mod.exports.plan_with_budget(payload,padding,budget));
+ const best=r.error?{ok:false}:JSON.parse(mod.exports.plan_with_budget(payload,padding,budget));
  const base=best.ok&&budget>0?JSON.parse(mod.exports.plan_with_clearance(payload,padding)):best;
  const p=mode==='minimum'?base:best;
  $('findLimit').disabled=!p.ok||!r.boxes.length;
  if(p.ok&&!r.boxes.length)txt('limitText','先画出要保护的区域。');
  for(let k of ['csv','ruler','print'])$(k).disabled=!p.ok;
  for(const key of ['opt','minimum','center'])$(key).setAttribute('aria-pressed',String(mode===key));
- if(!p.ok){for(let k of ['layout','xy','cost','status','trade','cuts','hits'])txt(k,'—');$('poster').replaceChildren();$('coords').replaceChildren();txt('warn',({BUDGET:'加纸限额应为 0 到 20 之间的整数张数。',CLEARANCE:'裁切余量应为 0 到 50 之间的整数毫米。',BOX:'检查矩形是否越界或权重超出 1–1000。',BOXES:'最多 256 个框。',PAGES:'超过 400 页，请调整尺寸。',OVERLAP:'重叠必须小于可打印短边。',MARGIN:'留白过大或为负。'})[p.error]||'请检查正整数尺寸及每行五个整数。');return}
+ $('boxes').setAttribute('aria-invalid',String(!!r.error?.startsWith('保护框')||p.error==='BOX'||p.error==='BOXES'));
+ if(!p.ok){
+  for(let k of ['layout','xy','cost','status','trade','cuts','hits'])txt(k,'—');
+  $('poster').replaceChildren();$('coords').replaceChildren();txt('size','');
+  txt('warn',r.error||({BUDGET:'加纸限额应为 0 到 20 之间的整数张数。',CLEARANCE:'裁切余量应为 0 到 50 之间的整数毫米。',BOX:'检查矩形是否越界或权重超出 1–1000。',BOXES:'最多 256 个框。',PAGES:'超过 400 页，请调整尺寸。',OVERLAP:'重叠必须小于可打印短边。',MARGIN:'留白过大或为负。'})[p.error]||'请用十进制整数填写尺寸、留白和重叠。');
+  return;
+ }
  const describe=(q,score=q.cost)=>q.pages+' 张'+(q.pw>q.ph?'横向':'竖向')+'，'+score+' 分';
  const added=best.pages-base.pages;
  const capNote=' 总上限 '+Math.min(400,base.pages+budget)+' 张。';
@@ -193,12 +231,17 @@ $('trial').onclick=()=>{$('pad').value=8;$('budget').value=2;mode='opt';plan()};
 $('proof').onclick=()=>{
  if(!sample)return;
  fileNumber++;proof=true;mode='opt';
+ $('w').readOnly=$('h').readOnly=true;
  for(const [key,value] of Object.entries({w:350,h:227,sheet:'210,297',dir:'fixed',margin:10,overlap:10,pad:5,budget:0,boxes:'170 106 10 15 7'}))$(key).value=value;
- txt('imageflag','双页试印图 · 余量 5 mm 时对准两个十字。其他设置下请按页边切标拼接。');
+ txt('imageflag','试印图固定为 350 × 227 mm。默认设置下对准两个十字。其他设置按页边切标拼接。恢复示例或载入图片可调整尺寸。');
  plan();
 };
 $('clear').onclick=()=>{$('boxes').value='';plan()};
-$('undo').onclick=()=>{$('boxes').value=$('boxes').value.trim().split(/\r?\n/).slice(0,-1).join('\n');plan()};
+$('undo').onclick=()=>{
+ const lines=$('boxes').value.split(/\r\n?|\n/);
+ while(lines.length&&!lines.at(-1).includes('\t')&&!lines.at(-1).trim())lines.pop();
+ lines.pop();$('boxes').value=lines.join('\n');plan();
+};
 for(const id of ['center','opt','minimum'])$(id).onclick=()=>{mode=id;plan()};
 $('reset').onclick=()=>location.reload();
 let fileNumber=0;
@@ -208,7 +251,8 @@ $('file').onchange=async()=>{
  const u=URL.createObjectURL(f),image=new Image();image.src=u;
  try{await image.decode();if(serial!==fileNumber){URL.revokeObjectURL(u);return}
  if(image.naturalWidth*image.naturalHeight>40000000)throw Error();
- if(url)URL.revokeObjectURL(url);url=u;sample=false;$('proof').disabled=true;ratio=image.naturalHeight/image.naturalWidth;
+ if(url)URL.revokeObjectURL(url);url=u;sample=false;proof=false;$('proof').disabled=true;ratio=image.naturalHeight/image.naturalWidth;
+ $('w').readOnly=$('h').readOnly=false;
  if(!num('w'))$('w').value=480;
  $('h').value=Math.max(1,Math.round(num('w')*ratio));$('boxes').value='';
  txt('imageflag',image.naturalWidth+' × '+image.naturalHeight+' 像素 · 按当前宽度换算高度');plan();
@@ -238,8 +282,8 @@ function sheets(calibration){
  return start+'<svg x="'+m+'" y="'+m+'" width="'+p.usableW+'" height="'+p.usableH+'" viewBox="'+[x,y,p.usableW,p.usableH].join(' ')+'" overflow="hidden"><svg width="'+r.w+'" height="'+r.h+'" overflow="hidden">'+artwork(r)+'</svg></svg>'+marks+'</svg>';
  }).join('');
 }
-$('ruler').onclick=()=>{sheets(true);window.print()};
-$('print').onclick=()=>{sheets(false);window.print()};
+$('ruler').onclick=()=>{if(active){sheets(true);window.print()}};
+$('print').onclick=()=>{if(active&&active.p.pages<=60){sheets(false);window.print()}};
 window.onafterprint=()=>$('prints').replaceChildren();
 window.onbeforeprint=()=>{if(!$('prints').children.length)sheets(false)};
 plan();

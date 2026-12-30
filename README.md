@@ -49,6 +49,13 @@ node tools/check-viewer.cjs
 
 Open `_build/MoonSeam.html` directly. Click **优化网格居中** to see the cuts cross the sun and title on the built-in 480 × 330 mm poster. Click **优化拼缝** to avoid both with the same four A4 sheets. Drag to protect another area, or edit the five numbers per line (x, y, width, height and weight).
 
+The checkout viewer accepts five unsigned decimal integers per nonblank
+line. Use spaces, tabs or either comma (`,` or `，`). Write a zero coordinate
+as `0`. An empty column invalidates the layout and clears the previous
+preview, print sheets and export. For example, `,106,10,15,7` has a missing
+X coordinate. The published 0.2.0 viewer can silently read it as zero.
+Use this checkout for hand-entered rows. [Reproduce the check](VERIFICATION.md#viewer-input-check).
+
 ### Can two more sheets save a logo?
 
 Click **试算 8 mm 余量，最多加 2 张** on the built-in design. This sets a clearance of 8 mm and a two-sheet allowance. Toggle **最少用纸** and **优化拼缝** to see which cuts move. **优化网格居中** centers the poster on the selected optimized grid. The CSV and print controls always use the visible layout.
@@ -80,6 +87,11 @@ Check a single 50 mm calibration line before committing paper. Choose the matchi
 居中会切到 M 标识，优化后能避开，6 mm 时不再有零分方案。需要实际
 试印时，先恢复 5 mm 并优化，按 100% 打印第一页，量横竖两把 50 mm
 标尺，再决定是否打印第二页。保留自己的测量结果。
+
+试印图的画布固定为 350 × 227 mm，防止缩放后标尺失真。恢复示例或载入
+自己的图片即可调整尺寸。保护框每行依次写左边距、上边距、宽、高、权重，
+用空格、制表符或中英文逗号隔开。坐标为零要明确写 0，逗号和制表符之间
+不可空列。遇到输入错误，先按提示修正，再打印或导出坐标。
 
 打开内置示例后，点击「试算 8 mm 余量，最多加 2 张」。切到「最少用纸」，4 张横向 A4 的竖缝穿过第 1 框，代价 8。切回「优化拼缝」，6 张竖向 A4 的竖缝位于 170 和 350 mm，横缝位于 185 mm，代价降为 0。将「最多加几张」改成 1，只能保留 4 张。该按钮只改变余量、加纸限额和预览模式，不会替换自选图片或改动已有保护框。
 
