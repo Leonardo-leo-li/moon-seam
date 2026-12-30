@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>MoonSeam · 同一张海报，三种拼法</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f7f6f0;--ink:#142f31;--teal:#055f55;--soft:#e1efea;--grey:#48605d;--rust:#a23f23;--rule:#c9d1c8;--white:#fffefa;--sun:#e67c48}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.58 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+body,button,input{font-family:system-ui,"Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1360px,93vw);margin:auto}
+header,nav,.brand,.pair,.nrow,.setting,.caption,.legend,.navsteps,.badge,.switches{display:flex;align-items:center;gap:12px}
+header{min-height:64px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.brand{font-size:22px;font-weight:750;letter-spacing:-.6px;gap:8px}
+.brand svg{width:32px;height:32px}
+nav{font-size:14px;gap:20px}
+a{color:var(--teal);text-underline-offset:4px}
+nav a{text-decoration:none}
+a:hover{text-decoration:underline}
+.link{padding:7px 14px;color:white;background:var(--ink);border-radius:5px;font-weight:600}
+button,a,input{touch-action:manipulation}
+:focus-visible{outline:3px solid #ac5216;outline-offset:3px}
+h1,h2,h3,p,figure{margin:0}
+.pair{justify-content:space-between}
+.intro{padding:22px 0 17px;align-items:flex-end;gap:8px}
+h1{font-size:clamp(24px,2.55vw,39px);line-height:1.35;letter-spacing:-.7px}
+.desc{margin-top:5px;color:var(--grey);font-size:14px}
+.badge{font-size:12px;border:1px solid #b4cac0;color:var(--teal);background:#edf5ed;border-radius:4px;gap:7px;white-space:nowrap;padding:4px 9px;font-weight:600}
+.badge:before{content:"";background:#0b7862;width:7px;height:7px;border-radius:50%}
+.control{display:grid;grid-template-columns:1fr 1fr;gap:22px;border-block:1px solid var(--rule);padding:12px 0}
+.setting{justify-content:space-between;gap:14px}
+.setting+.setting{border-left:1px solid var(--rule);padding-left:22px}
+.setting label{font-size:14px;font-weight:600}
+.setting output{display:inline-block;font-weight:730;white-space:nowrap;min-width:60px;text-align:right;font-size:19px;color:var(--teal)}
+button{font:inherit;line-height:1.3;color:inherit;background:var(--white);border:1px solid #b6c4bd;border-radius:5px;cursor:pointer;min-height:33px;padding:6px 12px;font-size:14px}
+button:hover{border-color:var(--teal);background:#e9f2eb}
+button[aria-pressed="true"]{color:#fff;background:var(--teal);border-color:var(--teal)}
+button:disabled{cursor:default;opacity:.45}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:60px;margin:0;width:85px;cursor:pointer;height:28px}
+.small{min-width:32px;font-size:19px;line-height:1;padding:3px;min-height:32px}
+.setting .nrow{gap:7px}
+.navsteps{margin:13px 0 16px;gap:8px;flex-wrap:wrap}
+.navsteps span{font-size:13px;color:var(--grey);margin-right:2px}
+.navsteps button{font-size:13px}
+.navsteps button:last-child{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plan{background:var(--white);border:1px solid #c8d1c8;border-radius:9px;min-width:0;overflow:hidden}
+.plan>div{padding:12px 15px}
+.plan h2{font-size:17px;line-height:1.45}
+.plan .size{font-size:13px;color:var(--grey)}
+.points{font-size:14px;font-weight:580;flex-shrink:0;color:var(--rust)}
+.points strong{font-size:32px;line-height:1;letter-spacing:-.5px}
+.plan:last-child{border-color:#307164}
+.plan:last-child .pair{background:#deede7}
+.points.ok{color:var(--teal)}
+.plan svg{display:block;width:100%;height:auto}
+.caption{font-size:14px;gap:0;align-items:flex-start;flex-direction:column}
+.caption b{font-weight:650}
+.caption small{color:var(--grey);font:13px/1.6 system-ui,sans-serif}
+.legend{margin:11px 0 16px;color:var(--grey);font-size:13px;flex-wrap:wrap;gap:6px 17px}
+.legend span{display:flex;align-items:center;gap:6px}
+.line{width:20px;border-bottom:2px dashed #27383f}
+.red,.green{border:2px solid #b33118;background:#ffe2cb;width:14px;height:12px}
+.green{border-color:#006546;background:#ddf4dc}
+.legend .end{margin-left:auto}
+.result{display:grid;grid-template-columns:minmax(0,1fr) max-content;background:#143d3b;color:#f4f7ec;gap:12px 32px;padding:19px 23px;border-radius:8px;align-items:center}
+.result h2{font-size:20px}
+.result p{font-size:14px;color:#c9dfd5;margin-top:3px}
+.result button{color:#143d3b;background:#ecf0d8;border:0;font-size:14px;font-weight:650;min-height:40px}
+.why{margin:38px 0 23px;display:grid;grid-template-columns:1fr 1.22fr;gap:38px;align-items:center}
+.why h2{font-size:clamp(21px,2vw,28px);margin:0 0 11px}
+.why p{margin:10px 0;font-size:15px;max-width:59ch}
+.why figure{padding:14px 20px;background:var(--white);border:1px solid var(--rule);border-radius:8px}
+.why figure svg{width:100%;display:block}
+.switches button{font-size:14px}
+.tiny{letter-spacing:.14em;color:var(--teal);font-size:12px;font-weight:700}
+details{border-top:1px solid var(--rule);padding:14px 0}
+summary{cursor:pointer;font-size:15px;font-weight:650}
+details p{max-width:88ch;margin:9px 0}
+.details{color:var(--grey);font-size:14px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+footer{margin-top:4px;padding:16px 0 24px;border-top:1px solid var(--rule);font-size:13px;color:var(--grey)}
+footer a{margin-left:12px}
+@media(max-width:1020px){.setting{gap:7px}.grid{gap:9px}.plan>div{padding:10px}.plan h2{font-size:15px}.caption b{font-size:13px}.caption small{font-size:12px}.why{gap:18px}.legend .end{margin-left:0}.navsteps button{padding:5px 8px}}
+@media(max-width:850px){.control{grid-template-columns:1fr;gap:10px}.setting+.setting{padding:0;border:0}.intro{align-items:start;flex-direction:column}.badge{display:none}.why{grid-template-columns:1fr}.points strong{font-size:26px}.plan h2{font-size:14px}.plan .size{font-size:12px}.caption small{overflow-wrap:anywhere}.navsteps span{display:none}.navsteps button:last-child{margin-left:0}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.plan>div{padding:12px 15px}.plan h2{font-size:18px}.caption b{font-size:15px}.caption small{font-size:14px}.result{grid-template-columns:1fr}.result h2{font-size:18px}.why{margin:26px 0}.intro{padding:16px 0}.why figure{padding:6px}.brand{font-size:18px}.brand svg{width:25px}nav{gap:9px;font-size:13px}nav .source{display:none}.link{padding:6px 8px}.navsteps{gap:5px}.setting label{font-size:13px}.setting output{font-size:16px;min-width:51px}.setting .nrow{gap:4px}.navsteps button{font-size:12px}.legend{font-size:12px}.result{padding:16px}.result button{max-width:100%}footer.pair{flex-direction:column;align-items:flex-start}footer a{margin:0 13px 0 0}.desc{font-size:13px}}
+@media(min-width:1024px) and (max-height:800px){header{min-height:50px}.intro{padding:12px 0}.plan>div{padding:9px 13px}.result{padding:14px 18px}.legend{margin:9px 0}}
+@media print{nav,.navsteps,.small,input,button,details,footer{display:none}.grid{grid-template-columns:repeat(3,1fr)}.plan,.why,.result{break-inside:avoid}.result{background:white;border:1px solid;color:#143d3b}.result p{color:#143d3b}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="8" fill="#174a46"/><path d="M8 26V12l8 4 12-5v14l-12 4Z" fill="#cce3ce"/><path d="M17 9v20" stroke="#174a46" stroke-width="2" stroke-dasharray="3 2"/><circle cx="23" cy="10" r="4.5" fill="#ed9561"/></svg>MoonSeam</div>
+  <nav><a class="source" href="https://github.com/Leonardo-leo-li/moon-seam/tree/@@REF@@">GitHub ↗</a><a href="#why">边界实验</a><a class="link" id="openPlanner" href="planner.html">打开规划器 →</a></nav>
+</header>
+<main>
+<div class="intro pair"><div><h1>同一张海报，三种拼法</h1><p class="desc">480 × 330 mm 海报 · A4 纸 · 四边留白和相邻重叠均为 10 mm。拼缝每穿过太阳记 8 分，穿过标题记 5 分。分数越低越好。</p></div><div class="badge">MoonBit 本地计算</div></div>
+<div class="control">
+  <div class="setting"><label for="pad">裁切余量</label><div class="nrow"><button class="small" data-step="-1" data-for="pad" aria-label="减一毫米">−</button><output id="padOut" for="pad">8 mm</output><button class="small" data-step="1" data-for="pad" aria-label="加一毫米">+</button></div><input type="range" min="0" max="50" step="1" id="pad" value="8"></div>
+  <div class="setting"><label for="extra">加纸上限</label><div class="nrow"><button class="small" data-step="-1" data-for="extra" aria-label="减少一张额度">−</button><output id="budgetOut" for="extra">2 张</output><button class="small" data-step="1" data-for="extra" aria-label="增加一张额度">+</button></div><input type="range" min="0" max="20" step="1" id="extra" value="2"></div>
+</div>
+<div class="navsteps" aria-label="一键切换演示参数"><span>试一试</span><button data-pair="7,2">7 mm · 贴边</button><button data-pair="8,2">8 mm · 换方向</button><button data-pair="9,2">9 mm · 再多 1 mm</button><button data-pair="24,2">24 mm · 限额不足</button><button data-pair="26,4">26 mm · 最后空隙</button><button data-pair="27,20">27 mm · 加纸极限</button><button id="reset">重置</button></div>
+<section id="cards" class="grid" aria-label="拼缝对照"></section>
+<noscript>请在启用 JavaScript 的浏览器中打开，或查看 poster.csv 中的复算结果。</noscript>
+<div class="legend"><span><i class="line"></i>拼缝中线</span><span><i class="red"></i>穿过保护框</span><span><i class="green"></i>避开或贴边</span><span class="end">居中方案沿用优化方案的网格，只把海报移回中央。</span></div>
+<section aria-live="polite" class="result"><div><h2 id="answer">正在计算</h2><p id="explain"></p></div><button id="limit">采用零穿越上限</button></section>
+<section class="why" id="why">
+<div><span class="tiny">几何验证　/　01</span><h2>为什么再加纸也有极限？</h2>
+<p>把标题和太阳的保护框投影到水平轴上，观察竖向拼缝还能放在哪里。余量 26 mm 时，标题最右端是 188 mm，太阳最左端是 189 mm。竖缝正好可以贴在 189 mm。</p>
+<p>增至 27 mm，两个区间重叠了 1 mm。若要保持零分，9 到 292 mm 之间的 <b>283 mm</b> 必须完全落在一张纸的宽度内。单张 A4 横放最多覆盖 <b>277 mm</b>，竖放更窄。即使增加纸张，也至少要穿过一个保护框。</p>
+<div class="switches"><button data-pair="26,4">看 26 mm 的零分方案</button><button data-pair="27,20">看 27 mm 的最低分</button></div></div>
+<figure><svg viewBox="0 0 554 218" role="img" aria-label="余量 26 毫米时两框间有 1 毫米空隙，余量 27 毫米时保护区间连为 283 毫米，超过纸张能够覆盖的 277 毫米。">
+<g fill="#193b38" font-size="14" font-weight="600"><text x="15" y="20">26 mm · 竖缝可贴边</text><text x="15" y="94">27 mm · 保护区间重叠</text></g>
+<g transform="translate(24 0) scale(1.68 1)">
+<g fill="#2c796e"><rect x="10" y="32" width="178" height="22"/><rect x="9" y="106" width="180" height="22"/></g>
+<g fill="#b8532e"><rect x="189" y="32" width="102" height="22"/><rect x="188" y="106" width="104" height="22"/></g>
+<path d="M189 23 V63" stroke="#092d30" stroke-width="1.25" stroke-dasharray="3 2"/>
+<path d="M9 134v6H292v-6" stroke="#193b38" fill="none"/>
+<rect x="9" y="175" width="277" height="24" fill="#dce7e1" stroke="#72948a"/>
+<path d="M286 170V202M292 143V202" stroke="#aa4126" stroke-width="1" stroke-dasharray="2 2"/>
+</g>
+<g fill="white" font-size="13" text-anchor="middle"><text x="175" y="48">标题</text><text x="428" y="48">太阳</text><text x="175" y="122">标题</text><text x="428" y="122">太阳</text></g>
+<g fill="#294947" font-size="13" text-anchor="middle"><text x="343" y="76">X = 189 mm</text><text x="281" y="159">连续保护范围　283 mm</text><text x="272" y="192">单张横向可打印宽度　277 mm</text></g>
+<text x="524" y="192" text-anchor="middle" font-size="12" fill="#913d20">差 6</text></svg>
+<figcaption class="desc">局部水平投影，单位为毫米。两幅图采用相同的横向比例。</figcaption>
+</figure>
+</section>
+<div class="details">
+<details id="method"><summary>怎样复算这三幅图？</summary>
+<p>使用 <a href="https://github.com/Leonardo-leo-li/moon-seam/tree/@@REF@@">@@LABEL@@ 源码</a>构建的 MoonBit JavaScript 模块，直接调用 plan_with_budget 与 clearance_limit。第一幅先最少用纸，再降低代价。第三幅在限额内先降低代价，同分时少用纸。第二幅保留第三幅的朝向和行列数，按整数毫米居中。</p>
+<p>分数累加每道中线穿过的保护框权重，贴边不计。零分只表示中线避开了保护框内部，重叠带和设备误差仍需另行检查。上限只适用于此张海报和当前设定。页面展示几何计算结果，实际打印请先校准。</p>
+<p>对同一张合成海报，独立程序枚举 8 种有效网格上的 96,120 个整数偏移组合，逐一核对 0–50 mm 与加纸 0–20 张的 1,071 组设置。这些是同一案例的参数组合。<a href="poster.csv" download>下载数据</a>　<a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/tools/site/check-poster.cjs">独立复算脚本</a>　<a href="https://github.com/Leonardo-leo-li/moon-seam/actions/workflows/ci.yml?query=branch%3Amain">主分支 CI ↗</a></p>
+</details>
+<details><summary>怎样验证空坐标不会被误当成 0？</summary>
+<p>打开<a href="planner.html">完整规划器</a>，载入双页试印图，调到 6 mm 余量，原图为 7 分。用 <code>,106,10,15,7</code> 替换整行，页面应指出缺少 X 并禁用打印。补上明确的 0 后应显示 0 分，将 X 改为 170 后回到 7 分。全程无需打印。</p>
+</details>
+<details><summary>代码与许可</summary><p>页面采用 MoonSeam 示例海报和规划模块。演示使用随页加载的 MoonBit 模块，所有布局都在浏览器中计算。Codex 参与实现、测试和演示整理。</p><pre>@@NOTICES@@</pre></details>
+</div></main>
+<footer class="pair">
+  <span>MoonSeam　/　GitHub @@LABEL@@</span>
+  <div><a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/CORE.md">算法说明</a><a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/VERIFICATION.md">复验步骤</a><a href="https://github.com/Leonardo-leo-li/moon-seam">GitHub ↗</a></div>
+</footer>
+@@SCRIPTS@@
+</body></html>

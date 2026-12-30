@@ -48,3 +48,29 @@ jobs:
           diff -u cmd/budget/expected.txt "$RUNNER_TEMP/out-js"
       - name: Check results against an independent model
         run: node tools/check-budget-frontier.cjs
+      - name: Build and check the interactive comparison
+        run: node tools/site/build.cjs
+      - name: Upload the tested site
+        if: github.repository == 'Leonardo-leo-li/moon-seam' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _build/pages
+
+  deploy:
+    needs: verify
+    if: github.repository == 'Leonardo-leo-li/moon-seam' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

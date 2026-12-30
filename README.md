@@ -1,5 +1,13 @@
 # MoonSeam
 
+**[立即体验 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
+
+同一张海报，给标题和太阳各留 8 mm。最省纸的 4 张方案代价为 8 分，换成 6 张居中反而是 10 分。移动拼缝后，同样 6 张可以降到 0 分。再试试从 [26 mm](https://leonardo-leo-li.github.io/moon-seam/#pad=26&extra=4) 调到 [27 mm](https://leonardo-leo-li.github.io/moon-seam/#pad=27&extra=20)，看看为什么再加纸也避不开。
+
+Compare three layouts in your browser, then open the planner with the same settings.
+The compiled MoonBit module runs locally. No installation or upload is needed.
+Lower scores mean fewer weighted crossings. [Reproduce the comparison](VERIFICATION.md#interactive-comparison).
+
 [0.2.0 changes and reproducible checks](VERIFICATION.md) · [Runnable example](cmd/budget/main.mbt) · [Expected output](cmd/budget/expected.txt)
 
 ```sh
@@ -45,7 +53,10 @@ moon build --target js --release preview
 node tools/check-oracle.cjs
 node tools/build.cjs
 node tools/check-viewer.cjs
+node tools/site/build.cjs
 ```
+
+Open `_build/pages/index.html` for the interactive comparison. Keep `planner.html` and `poster.csv` beside it to use the planner and download the results offline.
 
 Open `_build/MoonSeam.html` directly. Click **优化网格居中** to see the cuts cross the sun and title on the built-in 480 × 330 mm poster. Click **优化拼缝** to avoid both with the same four A4 sheets. Drag to protect another area, or edit the five numbers per line (x, y, width, height and weight).
 
