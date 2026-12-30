@@ -68,6 +68,29 @@ grid oracle also checks the new inverse search on 96 small inputs by trying
 each integer clearance from 0 to 50 on feasible inputs. These are automated
 checks on synthetic data. They do not measure any particular printer.
 
+## Viewer input check
+
+Build the viewer from the checkout and run `node tools/check-viewer.cjs`.
+The following steps only inspect the preview and enabled controls. No
+printer is required. Load the two-sheet chart and set clearance to 6 mm.
+Keep optimized mode, portrait A4, 10 mm margins and overlap, and zero
+additional sheets. Replace the entire protection text for each trial.
+
+| Row | Expected in the checkout |
+|---|---|
+| `170 106 10 15 7` | 7 points on two sheets |
+| `,106,10,15,7` | Missing X on line 1. No active layout, print, calibration, export or inverse search. |
+| `0，106，10，15，7` | 0 points. The explicit zero places the box at the left edge. |
+| `170,106,10,15,7` | 7 points again. The controls are available. |
+
+The 0.2.0 release viewer converted an empty leading field to zero. These
+source changes check each field before numeric conversion and keep the
+chart at its nominal size so the rulers never stretch with the canvas.
+The input grammar applies to the interactive viewer. The MoonBit planner,
+its JSON adapter and the published archive are unchanged. The tests also
+check stale print content, tab-separated rows, edits after an error,
+both 50 mm axes and the overlap label.
+
 ## Related work
 
 [Quireloom 0.2.0](https://mooncakes.io/docs/Novanke/quireloom@0.2.0) ([source](https://github.com/Novanke/quireloom), Apache-2.0) and [Foldledger 0.1.0](https://mooncakes.io/docs/hua1104/foldledger@0.1.0) ([source](https://github.com/hua1104/foldledger), MIT) address booklet imposition. The distinct task here is minimizing weighted seam crossings on a single full-scale design split across sheets. Neither project's code is included.

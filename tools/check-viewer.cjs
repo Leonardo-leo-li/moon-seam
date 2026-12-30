@@ -208,3 +208,67 @@ elem.clear.onclick();
 assert.ok(elem.findLimit.disabled&&elem.applyLimit.hidden);
 console.log('PASS: clearance limits, re-planning, empty and full ranges, two-page registration chart.');
 console.log('PASS: baseline, budgeted and centered costs, crossing labels, four/six print crops and CSV, adjacent trim marks on both axes, 50 mm calibration, validation and reset.');
+
+// Protect the distinction between a missing X, an explicit zero and a
+// crossing at X=170. Always start with live sheets and a saved limit.
+function edit(key,value){elem[key].value=value;elem[key].oninput()}
+function invalid(message){
+  assert.match(elem.warn.textContent,message);
+  assert.equal(elem.cost.textContent,'—');
+  assert.equal(elem.poster.innerHTML,'');
+  assert.equal(elem.coords.children.length,0);
+  assert.equal(elem.prints.innerHTML,'');
+  assert.equal(elem.limitText.textContent,'');
+  assert.ok(elem.applyLimit.hidden);
+  for(const key of ['csv','print','ruler','findLimit'])assert.ok(elem[key].disabled,key);
+  csv='';elem.csv.onclick();ctx.window.onbeforeprint();
+  assert.equal(csv,'');
+  assert.equal(elem.prints.innerHTML,'');
+}
+const crossing='170 106 10 15 7';
+elem.proof.onclick();
+edit('pad',6);
+for(const line of [',106,10,15,7','，106，10，15，7','\t106\t10\t15\t7',
+  '170, ,106,10,15,7','170\t\t106\t10\t15\t7','170,106,10,15,7,',
+  '170 106 10 15','1e-900 106 10 15 7','0xAA 106 10 15 7',
+  '170.000000000000001 106 10 15 7','2147483648 106 10 15 7']){
+  edit('boxes',crossing);
+  assert.equal(elem.cost.textContent,7);
+  elem.findLimit.onclick();assert.equal(elem.applyLimit.hidden,false);
+  elem.print.onclick();assert.ok(elem.prints.innerHTML);
+  edit('boxes',crossing+'\n\n'+line);
+  invalid(/保护框第 3 行/);
+  assert.equal(elem.boxes['aria-invalid'],'true');
+  elem.undo.onclick();
+  assert.equal(elem.cost.textContent,7);
+  assert.equal(elem.boxes['aria-invalid'],'false');
+}
+for(const sep of [' ','  ','\t',' , ','，']){
+  edit('boxes',['0',106,10,15,7].join(sep));
+  assert.equal(elem.cost.textContent,0);
+  assert.ok(!elem.csv.disabled&&!elem.print.disabled);
+  edit('boxes',[170,106,10,15,7].join(sep));
+  assert.equal(elem.cost.textContent,7);
+}
+edit('boxes','\t106\t10\t15\t7\n'+crossing);
+elem.undo.onclick();invalid(/第 1 行.*X.*为空/);
+for(const [key,value] of [['pad','1e-900'],['budget','2.0000000000000001'],
+  ['w','350.00000000000001'],['h',''],['margin','1e-900'],['overlap','0.0']]){
+  elem.proof.onclick();edit(key,value);invalid(/.+/);
+}
+// A ruler must keep its physical length even if a restored value differs
+// from the chart's nominal size. Never output a stretched chart.
+for(const [key,value] of [['w',385],['h',250]]){
+  elem.proof.onclick();assert.ok(elem.w.readOnly&&elem.h.readOnly);
+  edit(key,value);invalid(/350 × 227 mm/);
+}
+elem.proof.onclick();
+edit('overlap',12);
+elem.print.onclick();
+assert.match(elem.prints.innerHTML,/12 mm overlap/);
+assert.doesNotMatch(elem.prints.innerHTML,/scale\(|Two A4 sheets/);
+for(const x of [24,265]){
+  assert.ok(elem.prints.innerHTML.includes('x1="'+x+'" y1="55" x2="'+(x+50)+'" y2="55"'));
+  assert.ok(elem.prints.innerHTML.includes('x1="'+x+'" y1="55" x2="'+x+'" y2="105"'));
+}
+console.log('PASS: missing versus zero, row diagnostics, pending print and CSV reset, integer controls and unscaled chart.');
