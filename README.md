@@ -2,11 +2,13 @@
 
 **[海报对照 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · **[336 页书页实验 · Book layouts](https://leonardo-leo-li.github.io/moon-seam/books/)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
 
-**多给两张纸，拼缝会更好吗？** 在 594 mm 长边、0 mm 余量下，[004](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-004) 和 [027](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-027) 的区域代价都从 5 降到 4，但行框穿越次数分别从 22 变为 21 和 23。再看 [841 mm 的反例](https://leonardo-leo-li.github.io/moon-seam/books/#841-0-045)，从图下选一条拼缝，看看为什么分数更低，行框穿越次数反而更多。
+MoonSeam 用 MoonBit 计算大幅海报在多张纸上的拼缝位置。标出要保护的区域，设置最多能多用几张纸，再比较拼缝会穿过哪里。
 
-045 号样本右图中，选 X = 113 mm 和 X = 293 mm。两条竖缝各记 1 分，却各穿过 28 个行框，加上 2 次横向穿越，共 58 次。
+**多用一张纸，反而切到更多文字行？** 打开 [045 号书页](https://leonardo-leo-li.github.io/moon-seam/books/#841-0-045)，保持长边 841 mm、余量 0 mm。用纸从 15 张增至 16 张，区域代价从 5 降到 4，拼缝穿过文字行框的次数却从 32 增至 58。
 
-The solver sees regions. Text lines are held back for a separate geometric check.
+在右图下方依次选 X = 113、293、473 mm。前两条竖缝各穿过一个计分区域和 28 个行框，第三条没有穿过行框。再加上横缝的 2 次，合计 58 次。换看 [004](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-004) 和 [027](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-027)，同样少 1 分，行框穿越次数一个减少，一个增加。
+
+The MoonBit solver optimizes weighted region crossings. We separately count how often the resulting seams cross text-line rectangles.
 Explore both outcomes across 336 annotated pages in the browser. These are simulations.
 [Methods and results](https://github.com/Leonardo-leo-li/moon-seam/tree/main/.github/pages/books) · [Data credits and terms](https://github.com/Leonardo-leo-li/moon-seam/blob/main/.github/pages/books/ATTRIBUTION.md) (adapted data and plots under CC BY-SA 4.0, MoonSeam code under MIT).
 
@@ -16,24 +18,27 @@ Compare three layouts in your browser, then open the planner with the same setti
 The compiled MoonBit module runs locally. No installation or upload is needed.
 Lower scores mean fewer weighted crossings. [Reproduce the comparison](VERIFICATION.md#interactive-comparison).
 
-[0.2.0 changes and reproducible checks](VERIFICATION.md) · [Runnable example](cmd/budget/main.mbt) · [Expected output](cmd/budget/expected.txt)
+[Mooncakes 0.2.1](https://mooncakes.io/docs/Leonardo-leo-li/moon-seam@0.2.1) · [Verification](VERIFICATION.md) · [Runnable example](cmd/budget/main.mbt) · [Expected output](cmd/budget/expected.txt)
+
+Add the library to an existing MoonBit project.
 
 ```sh
-moon add Leonardo-leo-li/moon-seam@0.2.0
+moon add Leonardo-leo-li/moon-seam@0.2.1
 ```
 
-To run the examples below, use the source checkout from the [repository](https://github.com/Leonardo-leo-li/moon-seam).
+Run the examples below from the root of this repository or the extracted 0.2.1 package.
 
 Print a full-size poster across multiple sheets while avoiding cuts through labels, faces or other important regions. The MoonBit solver chooses a uniform grid, orientation and offsets using physical dimensions. By default it uses the fewest sheets. The optional sheet budget lets you see how many more sheets would avoid a cut. It spends extra sheets only if the total crossing penalty drops.
 
 ## How much room can I leave around a design?
 
-The repository viewer now answers the inverse question. Instead of guessing
-a clearance and checking the score, choose a sheet allowance, then click
+Choose a sheet allowance in the 0.2.1 viewer, then click
 **计算余量上限**. It finds the largest whole-millimetre expansion that can
 avoid every protected interior. Click **采用 … mm 并优化** to see that
-layout. This feature lives in the source checkout's preview adapter.
-The published 0.2.0 archive and the root planner API are unchanged.
+layout. Version 0.2.1 includes the inverse search in the preview adapter,
+the two-sheet registration chart and stricter coordinate checks. The root
+planner API is unchanged. The book comparison uses separately licensed
+data and opens on GitHub Pages from the packaged demo.
 
 | Reproducible experiment | Last zero-cost margin | First unavoidable crossing |
 |---|---|---|
@@ -68,12 +73,12 @@ Open `_build/pages/index.html` for the interactive comparison. Keep `planner.htm
 
 Open `_build/MoonSeam.html` directly. Click **优化网格居中** to see the cuts cross the sun and title on the built-in 480 × 330 mm poster. Click **优化拼缝** to avoid both with the same four A4 sheets. Drag to protect another area, or edit the five numbers per line (x, y, width, height and weight).
 
-The checkout viewer accepts five unsigned decimal integers per nonblank
+The 0.2.1 viewer accepts five unsigned decimal integers per nonblank
 line. Use spaces, tabs or either comma (`,` or `，`). Write a zero coordinate
 as `0`. An empty column invalidates the layout and clears the previous
 preview, print sheets and export. For example, `,106,10,15,7` has a missing
 X coordinate. The published 0.2.0 viewer can silently read it as zero.
-Use this checkout for hand-entered rows. [Reproduce the check](VERIFICATION.md#viewer-input-check).
+Use 0.2.1 or the current hosted planner for hand-entered rows. [Reproduce the check](VERIFICATION.md#viewer-input-check).
 
 ### Can two more sheets save a logo?
 
@@ -96,6 +101,8 @@ The canvas starts at the top left. The overlap centre defines the join between a
 Check a single 50 mm calibration line before committing paper. Choose the matching paper and orientation at actual size, no added print margins and no browser headers or footers. Leave enough internal margin for the device. Margins under 5 mm omit sheet markers. The viewer limits printing to 60 sheets at once. The solver supports up to 400 sheets. Unprintable margins and physical registration vary across devices.
 
 ## 中文速查
+
+0.2.1 会拦截留空的保护框坐标。坐标为零时请明确写 `0`。输入有误时，预览会清空，打印与导出会暂停。[复现输入检查](VERIFICATION.md#viewer-input-check)
 
 点击「计算余量上限」比较两种用纸方案。申请多用两张纸时，内置山景的
 最大零穿越余量从 7 mm 增至 23 mm。点击「采用 23 mm 并优化」后，把
