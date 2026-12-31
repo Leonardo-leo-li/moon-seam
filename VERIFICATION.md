@@ -1,4 +1,4 @@
-# MoonSeam 0.2.0 verification
+# MoonSeam 0.2.1 verification
 
 [Changes since 0.1.0](https://github.com/Leonardo-leo-li/moon-seam/compare/7fbd4c505e53c43cd58a196e1c5331cc2644e75f...main) · [MIT](LICENSE)
 
@@ -103,11 +103,11 @@ additional sheets. Replace the entire protection text for each trial.
 | `0，106，10，15，7` | 0 points. The explicit zero places the box at the left edge. |
 | `170,106,10,15,7` | 7 points again. The controls are available. |
 
-The 0.2.0 release viewer converted an empty leading field to zero. These
-source changes check each field before numeric conversion and keep the
+The 0.2.0 release viewer converted an empty leading field to zero. Version
+0.2.1 checks each field before numeric conversion and keeps the
 chart at its nominal size so the rulers never stretch with the canvas.
-The input grammar applies to the interactive viewer. The MoonBit planner,
-its JSON adapter and the published archive are unchanged. The tests also
+The input grammar applies to the interactive viewer. The root MoonBit
+planner API is unchanged. The tests also
 check stale print content, tab-separated rows, edits after an error,
 both 50 mm axes and the overlap label.
 
