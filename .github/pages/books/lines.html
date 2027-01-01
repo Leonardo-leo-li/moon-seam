@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>只多保护一行，整页会怎样？ · MoonSeam 0.2.1</title>
+<meta name="description" content="在 336 个历史书页样本上，用 MoonBit 比较新增单行保护框前后的用纸、拼缝和行框穿越。">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
+<style>
+
+*{box-sizing:border-box}
+html{color-scheme:light;--ink:#182c2c;--soft:#4d6261;--line:#cad4ce;--paper:#fffcf5;--sea:#006a59;--bad:#b13c28;--gold:#ffce65;background:#f3f2ea;color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:15px;line-height:1.6}
+body{margin:0}
+main,footer,nav{max-width:1130px;margin:auto;padding:0 28px}
+nav,header,.flex,.field,.panel h2,.figtitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{height:58px;border-bottom:1px solid var(--line);justify-content:space-between;font-size:13px}
+b,summary{font-weight:650}
+nav b{font:700 19px Georgia,serif}
+nav a{text-decoration:none}
+a{color:var(--sea);text-underline-offset:4px}
+nav span{color:var(--soft);letter-spacing:.04em}
+header{margin:24px 0 18px;justify-content:space-between}
+h1,h2,h3,p,figure,dl,dt,dd{margin:0}
+h1{font-family:Georgia,"Songti SC",SimSun,serif;font-size:clamp(26px,3.2vw,40px);letter-spacing:-.03em;line-height:1.28;margin-bottom:7px}
+header p,.sub,footer{color:var(--soft);font-size:13px}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #a1b4ad;border-radius:6px;padding:6px 10px;background:#fffef9;max-width:100%}
+button,select,summary{cursor:pointer}
+button:hover,a:hover{color:#084a40;background:#e5f1e8}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #b86a20;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.pill{font-size:13px;padding:6px 11px;border-radius:20px}
+.pill[aria-pressed="true"],.primary{background:var(--sea);border-color:var(--sea);color:white}
+.field{gap:6px}
+.bar{justify-content:space-between;gap:14px;padding:12px 16px;background:#e6eae2;border:1px solid #d9e0d7;border-radius:8px}
+.field label,.field span{font-size:13px;color:var(--soft)}
+.bar select,.bar button,.mono,.value,.figtitle strong,td{font-variant-numeric:tabular-nums}
+#pick{min-width:70px}
+#headline{font-size:18px;font-weight:650}
+.legend{font-size:12px;color:var(--soft);gap:14px}
+.legend i{display:inline-block;height:10px;width:14px;margin-right:5px;vertical-align:baseline;border:1px solid #125f52}
+.legend .cut{height:0;border-color:var(--bad);vertical-align:middle}
+.legend .active{background:var(--gold);border-color:#936316}
+.legend .mark{background:var(--bad);width:7px;height:7px;border-radius:50%;border:0}
+.caption{justify-content:space-between;padding:14px 0 10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{border-radius:9px;border:1px solid #c4cfc6;background:var(--paper);padding:14px 17px 11px;min-width:0}
+.panel#after{border:1.5px solid #388272}
+.panel h2{font-size:16px;justify-content:space-between}
+.panel h2 small{font-weight:400;color:var(--soft);font-size:12px}
+.figtitle{justify-content:space-between}
+.figtitle strong{font-size:25px;line-height:1.25}
+.figtitle span{display:block;font-size:12px;color:var(--soft)}
+.up{color:var(--bad)}
+.down{color:var(--sea)}
+.board{display:flex;align-items:center;justify-content:center;background:#edf0e8;border-radius:6px;margin:10px 0;padding:9px;background-image:radial-gradient(#cbd5ca .65px,transparent .7px);background-size:9px 9px}
+.board svg{display:block;height:clamp(235px,36vh,410px);max-width:100%;filter:drop-shadow(0 2px 2px #1b2d2618);background:white;touch-action:manipulation}
+.row{cursor:pointer}
+.row:hover{fill:#ffd26c}
+.tags{border-top:1px solid #dedfd5;padding-top:7px;margin-top:9px;font-size:13px}
+.small{font-size:12px;color:var(--soft)}
+.note{margin:14px 0 12px;padding:12px 16px;border-left:3px solid var(--sea);background:#e4ede5;font-size:14px}
+.note.warn{border-color:var(--bad);background:#f9e9e1}
+details{border-bottom:1px solid var(--line);padding:13px 0}
+summary{font-size:16px}
+details p{font-size:14px;margin:10px 0}
+details .flex{margin:8px 0}
+textarea{font-family:Consolas,monospace;font-size:14px;width:100%;resize:vertical}
+.sheet{padding:20px 0 10px}
+h2{font-size:21px}
+.sheet p{margin:8px 0;font-size:14px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+td,th{padding:8px 12px 8px 0;text-align:right;border-bottom:1px solid #d7dbd0}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--soft)}
+tr.here{background:#dce9df}
+tfoot td{font-weight:700}
+footer{margin:22px auto 46px;border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:7px 0}
+.mono{font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+.nosplit{white-space:nowrap}
+.err{color:var(--bad)}
+@media(max-width:790px){main,footer,nav{padding-left:15px;padding-right:15px}
+nav span{display:none}
+.bar{justify-content:flex-start;gap:10px 16px;padding:11px}
+.pair{gap:9px}
+.panel{padding:10px}
+.panel h2{font-size:14px}
+.figtitle{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.figtitle strong{font-size:20px}
+.tags{font-size:12px}
+.board svg{height:auto;width:100%;max-height:330px}
+.board{padding:5px}
+.panel h2 small{width:100%}
+.panel h2{gap:0}
+.legend{gap:8px}
+.panel h2 small{font-size:11px}
+.bar select,.bar button{padding:6px 8px}
+#headline{font-size:16px}
+header{margin:18px 0 11px}
+header .flex{gap:5px}
+.pill{font-size:12px;padding:6px 8px}}
+@media(max-width:400px){.panel{padding:7px}
+.figtitle span,.tags{font-size:11px}
+.board{padding:2px}
+.pair{gap:6px}
+.legend{font-size:11px}
+.field{gap:4px}}
+@media print{nav,header button,.bar,details,.sheet a[href$=".csv"]{display:none}
+html{background:#fff}
+main,footer{padding:0}
+.board svg{height:290px}
+.pair,.sheet{break-inside:avoid}
+.panel{background:#fff}
+*{print-color-adjust:exact}
+footer{font-size:11px}}
+.board svg{width:auto}
+pre{font-size:12px;max-height:40vh;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.credit{margin-top:15px}
+#after h2 small,#before h2 small{font-variant-numeric:tabular-nums}
+#permalink{margin-left:auto}
+@media(max-width:790px){.board svg{width:100%;height:auto}
+.figtitle strong{line-height:1.12}
+.bar{gap:8px 14px}}
+@media(max-width:430px){nav b{display:none}
+.sub{font-size:12px}
+.bar{padding:9px;justify-content:space-between}
+.field label{font-size:12px}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="../index.html">← MoonSeam 海报</a>
+  <b>MoonSeam <span> / 逐行加框</span></b>
+  <a id="original" href="index.html#841-0-045">同页加纸对照 →</a>
+</nav>
+<main>
+<header><div><h1>只多保护一行，整页会怎样？</h1><p>右图新增一个权重为 1 的行框。两边都用 MoonBit 优化拼缝，最多加 2 张 A4 纸。</p></div>
+<div class="flex">
+  <button class="pill" data-example="841-0-045-5">045 · 减少</button>
+  <button class="pill" data-example="841-0-045-29">045 · 持平</button>
+  <button class="pill" data-example="841-0-069-37">069 · 增加</button>
+  <button class="pill" data-example="594-3-043-26">043 · 余量</button>
+</div></header>
+<section class="bar flex" aria-label="实验选择">
+<div class="field"><label for="page">书页编号</label><select id="page"></select></div>
+<div class="field"><label for="setting">长边 / 余量（mm）</label><select id="setting"><option value="841-0">841 / 0</option><option value="841-3">841 / 3</option><option value="594-0">594 / 0</option><option value="594-3">594 / 3</option></select></div>
+<div class="field"><label for="pick">行框序号</label><button aria-label="上一行" id="prev">−</button><select id="pick"></select><button aria-label="下一行" id="next">+</button><span id="n"></span></div>
+</section>
+<div class="flex caption"><div id="headline" aria-live="polite">正在计算…</div><div class="legend flex"><span><i></i>原区域</span><span><i class="active"></i>选中行</span><span><i class="cut"></i>拼缝中线</span><span><i class="mark"></i>一次穿越</span></div></div>
+<section class="pair" aria-label="拼缝前后对照"><article class="panel" id="before"></article><article class="panel" id="after"></article></section>
+<div class="note" id="note"></div>
+<div class="flex sub"><span id="local"></span><a id="permalink" href="#841-0-045-5">当前对照链接</a></div>
+<p class="sub" style="margin-top:7px">点击图中行框可换行。黄框在左图仅作定位，在右图参与计分。一个行框可能被多条拼缝穿过，受影响行数只计一次。红点标在相交段中点，重叠时以计数为准。</p>
+<details id="inputs"><summary>在完整规划器中复算这个例子</summary>
+<p id="params"></p>
+<p>打开<a href="../planner.html" target="_blank" rel="noopener">完整规划器 ↗</a>。保留内置示例，设置画布和纸张后替换「保护区域」的全部坐标，点「优化拼缝」。规划器的示例底图与本页无关，核对用纸、代价和拼缝位置即可。</p>
+<div class="flex"><button id="left">仅原区域</button><button id="right">包含新增行</button><button class="primary" id="copy">复制坐标</button><span id="copied" class="small" aria-live="polite"></span></div>
+<textarea readonly rows="5" id="boxes" aria-label="左边距 上边距 宽 高 权重" spellcheck="false"></textarea>
+<p id="positions" class="mono"></p>
+<p class="small">每行五个整数依次为左边距、上边距、宽、高、权重。末列都为 1。区域框向外取整，余量在优化时扩张并裁到画布内。扩张后的保护框每被穿过一次计 1 分。行框穿越按原始坐标同比缩放，严格穿过内部才计数，贴边不计。</p>
+</details>
+<section class="sheet"><h2>换遍所有行，改善并不普遍</h2>
+<p>将 336 页中的 11,301 个行框逐个加入各自所在页，每次只加一个。在四种设置下共复算 45,204 次。下表按全页行框穿越次数归类。绿色底纹对应当前设置。</p>
+<div class="scroll"><table><thead><tr><th>长边 / 余量（mm）</th><th>减少</th><th>持平</th><th>增加</th><th>共比较</th></tr></thead><tbody id="rows"></tbody><tfoot id="total"></tfoot></table></div>
+<p id="group"></p>
+<p>同一页会反复出现，行数多的页贡献更多次数。这是程序行为的枚举，不能当作独立抽样或实际阅读效果。公开实验只让区域框参与优化，本页的右图已让一个行框参与优化。示例在观察结果后选择。</p>
+<div class="flex">
+<a href="trials.csv" download>全部 45,204 行 CSV ↓</a>
+<a href="line-stats.json">四组统计</a>
+<a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/.github/pages/books/README.md#single-line-study">复验方法与列名</a>
+<a href="line-credits.txt" download>署名与许可说明 ↓</a>
+</div></section>
+<noscript>请在浏览器中启用 JavaScript，或直接查看 trials.csv。</noscript>
+</main>
+<footer>
+  <p>编译后的 MoonBit 在本机计算。红点只表示拼缝中线穿过行框，不代表字形受损。没有使用扫描图、转写文字或实体试印数据。</p>
+  <p class="credit">数据来自 <a href="https://github.com/OCR-D/OCR-D-GT-VD-SBB/tree/481f7235acfc1f78e88b3c2f22f551595c3f2032">OCR-D-GT-VD-SBB 1_v0.0.2</a>，
+  Konstantin Baierer、Clemens Neudecker、Jörg Lehmann、Mike Gerber、Maria Federbusch，
+  SBB、OCR-D、Mensch.Maschine.Kultur。选取 336 页，将多边形转换为外接矩形，缩放重绘，逐行加框并统计拼缝变化。
+  项目简介与引文标为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，许可文件标为
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。
+  本页衍生坐标、图表、CSV 和统计均按 CC BY-SA 4.0 共享。转载请保留<a href="line-credits.txt">署名与来源</a>、标注改动并按相同条件分享。
+  <a href="https://github.com/Leonardo-leo-li/moon-seam/blob/@@REF@@/.github/pages/books/ATTRIBUTION.md">完整出处</a></p>
+  <p>代码采用 MIT 许可。Codex 协助实现、测试与文档整理。
+  <a href="https://github.com/Leonardo-leo-li/moon-seam/tree/@@REF@@">MoonBit 源码 @@LABEL@@ ↗</a></p>
+  <details><summary>代码许可与第三方声明</summary><pre>@@NOTICES@@</pre></details>
+</footer>
+<script>
+'use strict';
+@@ENGINE@@
+@@MODEL@@
+const pages = @@PAGES@@;
+const summary = @@SUMMARY@@;
+const counts = @@COUNTS@@;
+@@UI@@
+</script>
+</body>
+</html>

@@ -74,7 +74,7 @@ article .cap {flex:1}
 <span><b style="background:#688589"></b>文字行框</span>
 <span><b style="height:1px;border-top:2px dashed #16343a"></b>拼缝中线</span>
 <span><b style="background:#c3431d"></b>与行框相交处</span>
-<span>同一行框按相交次数计数。</span><a id="permalink" href="#594-0-004">当前样本链接</a></div>
+<span>同一行框按相交次数计数。</span><a id="lines" href="lines.html#594-0-004-1">给这页加一个行框 →</a><a id="permalink" href="#594-0-004">当前样本链接</a></div>
 <details><summary>为什么有的页面更费纸，行框穿越次数还增加了？</summary>
 <p>图下可以单独选中一条拼缝。X 为竖缝离左边的毫米数，Y 为横缝离上边的毫米数。选项中列出单条拼缝的区域分数和行框穿越次数。图上方始终显示整页合计。</p>
 <p>求解器只看到文字区与表格区的外接矩形，每个区域权重为 1。先降低区域穿越代价，再比较纸张数和居中程度。区域内部可能有许多行。行框只用于复验，没有交给求解器。若精细文字比版面分区更重要，应先标出关键行，再核对实际拼缝。</p>
@@ -104,6 +104,8 @@ function render(id) {
   el('page').value=String(id);
   const hash='#'+key+'-'+String(id).padStart(3,'0');
   el('permalink').href=hash;
+  const sample={'#841-0-045':5,'#841-0-069':37,'#594-3-043':26};
+  el('lines').href='lines.html'+hash+'-'+(sample[hash]||1);
   if (location.protocol==='https:' || location.protocol==='http:') {
     if (location.hash!==hash) history.replaceState(null,'',hash);
   }
