@@ -6,6 +6,8 @@ The upstream files carry different labels. The [README](https://github.com/OCR-D
 
 MoonSeam contributors selected the usable annotations, converted polygons to bounding rectangles, scaled and redrew them, overlaid computed seams and calculated comparison tables. No page scans or transcriptions are included. The fixture `geometry.json.gz`, adapted diagrams, `results.csv`, `stats.json` and associated result tables are shared under **[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** to the extent we hold rights in the adaptations. Please retain credit, link to the source and license, note your changes and share adaptations on the same terms. [Link to this credit when redistributing results](https://github.com/Leonardo-leo-li/moon-seam/blob/main/.github/pages/books/ATTRIBUTION.md).
 
+The [single-line study](https://leonardo-leo-li.github.io/moon-seam/books/lines.html) adds one rounded line rectangle to a copy of the original regions, recomputes seams, redraws both layouts and counts all crossings and distinct lines affected. The same attribution and CC BY-SA 4.0 terms apply to its adapted geometry, diagrams, tables, trials.csv and line-stats.json. Please include [line-credits.txt](https://leonardo-leo-li.github.io/moon-seam/books/line-credits.txt) with downloaded results or link to this notice. No underlying scan or transcription is distributed.
+
 No warranty is offered. Use of this dataset does not imply endorsement by its authors or institutions. The comparison code remains under the [MoonSeam MIT license](../../../LICENSE). The built page includes the project and MoonBit Core notices.
 
 源数据的简介和许可全文标注有差异。本项目保留两种原始标注，对衍生坐标、图表和统计按 CC BY-SA 4.0 共享。转载时请保留署名、来源和许可，注明改动。代码采用 MIT 许可。

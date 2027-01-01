@@ -112,4 +112,4 @@ function calculate(engine, pages) {
   return {data, stats:tally, csv:lines.join('\n')+'\n'};
 }
 
-module.exports = { calculate };
+module.exports = { calculate, oracle };

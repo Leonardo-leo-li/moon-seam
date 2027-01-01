@@ -2,7 +2,7 @@
 
 [Try the experiment](https://leonardo-leo-li.github.io/moon-seam/books/) · [CSV](https://leonardo-leo-li.github.io/moon-seam/books/results.csv) · [Four summaries](https://leonardo-leo-li.github.io/moon-seam/books/stats.json) · [Data credits and license](ATTRIBUTION.md)
 
-The optimizer sees the coarse text and table regions. We keep **all text lines out of the solver** and count seam crossings against their rectangles afterward. A seam through one dense region can cross more lines than a seam through several sparse regions.
+In the [paper allowance comparison](https://leonardo-leo-li.github.io/moon-seam/books/), the optimizer sees only coarse text and table regions. For that comparison we keep **all text lines out of the solver** and count seam crossings against their rectangles afterward. A seam through one dense region can cross more lines than a seam through several sparse regions.
 
 | Sample | Long side / clearance | Sheets | Region cost | Line crossings |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,26 @@ Results are page-weighted. Works contribute different numbers of pages, and the 
 2. Scale the long side to 594 or 841 mm. Round the other dimension to the nearest millimetre. Round region edges outwards and apply 0 or 3 mm clearance. Each region has weight 1. Use A4, automatic orientation, 10 mm margins and 10 mm overlap.
 3. Call the built MoonBit `plan_with_budget` twice, first with zero extra sheets and then with an allowance of two. Minimize cost within the allowance, then sheets. [Tie resolution](../../../CORE.md) also accounts for centering. Compare both results with a separate [integer grid and offset enumeration](calculate.cjs).
 4. Count every strict seam–line rectangle intersection in the original scale by cross multiplication. Lines have no padding. Touching an edge contributes zero. Two seams through a single line count twice. CSV cut coordinates describe the chosen right-hand plan, in millimetres from the top left, separated by `|`.
+
+## Single-line study
+
+[Try the comparison](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-5) · [All trials](https://leonardo-leo-li.github.io/moon-seam/books/trials.csv) · [Summary](https://leonardo-leo-li.github.io/moon-seam/books/line-stats.json) · [Credits](ATTRIBUTION.md)
+
+The left plan here is the **right plan of the paper allowance comparison**. Both sides allow two extra sheets. In each trial we add one text-line box with weight 1 to the original regions, plan again, then discard the extra box. A coincident box adds weight to an existing region. The selected line is now an input, so these measurements describe sensitivity to one decision. They do not measure readability, OCR performance or physical printing accuracy.
+
+| Sample / line | Long side / clearance (mm) | Sheets | Original region cost | New box cost | All crossings | Distinct lines hit |
+| --- | --- | --- | --- | --- | --- | --- |
+| [045 / 5](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-5) | 841 / 0 | 16 → 15 | 4 → 5 | 1 | 58 → 31 | 28 → 28 |
+| [045 / 29](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-29) | 841 / 0 | 16 → 16 | 4 → 4 | 0 | 58 → 58 | 28 → 28 |
+| [069 / 37](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-069-37) | 841 / 0 | 15 → 15 | 6 → 7 | 0 | 37 → 70 | 35 → 34 |
+
+On 045, line 5 still has one crossing. On 069, line 37 coincides with an existing region. Its crossing disappears but 34 other lines each gain one. [043 / 26](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#594-3-043-26) shows how a seam can score a point inside a 3 mm clearance while missing the unpadded line. These examples were chosen after observing the results.
+
+Across 11,301 lines and four settings, total crossings fall in 3,036 trials, stay equal in 41,235 and rise in 933. Each page contributes one trial per line per setting. These observations share pages and works. Pages with more lines carry more weight. Counts of pages with at least one gain and at least one loss can overlap.
+
+In the CSV, the key is (page, long_mm, pad_mm, line_1based). The line index follows the source annotation order. The pipe-separated extra box is left, top, width and height in whole millimetres, then weight. The final two columns list the new seam coordinates in mm. The after score is the sum of original region and new box penalties. These use outward rounding and clearance. Line hits use strict unpadded source coordinates. Affected lines count each line at most once. Selected hits count only the extra line. Compare the original region components across plans, since the objectives differ.
+
+Open _build/pages/books/lines.html after the build below. [The model](line-model.js) calls the same compiled MoonBit export in the page and the build. [The study](line-study.cjs) checks 1,344 controls against the previous CSV and all 45,204 added boxes against the independent integer search, including tie-breaking and seam coordinates. CI verifies both result file digests and exercises the inline UI. No private input, browser upload or data fetch is required.
 
 ## Reproduce from the repository root
 

@@ -6,6 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const zlib = require('node:zlib');
 const { calculate } = require('./calculate.cjs');
+const { probeLines } = require('./line-study.cjs');
+const { checkLines } = require('./check-lines.cjs');
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 // Exercise the script packaged in the page. The numeric table is a check,
@@ -46,6 +48,7 @@ function checkPage(text, data) {
       fields.page.value=opt.value;
       fields.page.onchange();
       assert.equal(fields.permalink.href,'#'+key+'-'+String(opt.value).padStart(3,'0'));
+      assert.ok(fields.lines.href.startsWith('lines.html'+fields.permalink.href+'-'));
       assert.equal(location.hash,fields.permalink.href);
       for (const [i,s] of [[0,'left'],[1,'right']]) {
         const marks=fields[s].innerHTML.split('stroke="#c43a13"')[1].match(/<path /g)?.length||0;
@@ -86,18 +89,40 @@ function buildBooks({site,ref,js,notices,inject}) {
   const raw = zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'geometry.json.gz')));
   assert.equal(digest(raw),'d78ea9a03d8f35556d3856aac3233ed4c665251d8e3e1147cb2ddf4efe919edb');
   const engine = require('../../../_build/js/release/build/preview/preview.js');
-  const {data,stats,csv} = calculate(engine,JSON.parse(raw));
+  const pages = JSON.parse(raw);
+  const {data,stats,csv} = calculate(engine,pages);
   // Regression on every numeric column, including the chosen cuts.
   assert.equal(digest(csv),'c49d28e68d19129df050b71751f425dd2ed315b63554cc7a418478edb6d1d524');
   console.log('PASS: 1344 book settings, both budgets match independent grid and offset search');
-  const index = inject(fs.readFileSync(path.join(__dirname,'index.html'),'utf8'), {
+  const read = name => fs.readFileSync(path.join(__dirname,name),'utf8');
+  const common = {
     REF:ref, LABEL:ref.slice(0,7), NOTICES:notices,
-    ENGINE:'const engine = {};\n(function (module, exports) {\n'+js+'\n})({ exports: engine }, engine);',
+    ENGINE:'const engine = {};\n(function (module, exports) {\n'+js+'\n})({ exports: engine }, engine);'
+  };
+  const index = inject(read('index.html'), {
+    ...common,
     DATA:JSON.stringify(data), GROUPS:JSON.stringify(stats)
   });
   checkPage(index,data);
   const folder = path.join(site,'books');
-  const files = {'index.html':index, 'results.csv':csv, 'stats.json':JSON.stringify(stats,null,2)+'\n'};
+  const study = probeLines(engine,pages,csv);
+  const summary = JSON.stringify(study.summary,null,2)+'\n';
+  assert.equal(digest(study.csv),'23c10bbec04671af5af8ec8d5331614245a1650e836583a7c29c148bc19a7314');
+  assert.equal(digest(summary),'573ef7464cd574a1172851215195259b9150403f2c20ffaf83c11699bfbba7c1');
+  console.log('PASS: 1344 controls and 45204 one-line plans, ranks, seams, line counts and both digests');
+  const lines = inject(read('lines.html'), {
+    ...common, PAGES:JSON.stringify(pages), SUMMARY:JSON.stringify(study.summary),
+    COUNTS:JSON.stringify(study.counts), MODEL:read('line-model.js'), UI:read('line-ui.js')
+  });
+  checkLines(lines,pages,study.csv);
+  // The source credit file uses repository-relative links. Make them portable.
+  const blob = 'https://github.com/Leonardo-leo-li/moon-seam/blob/'+ref+'/';
+  const credits = read('ATTRIBUTION.md').replaceAll('](../../../LICENSE)',']('+blob+'LICENSE)')
+    .replace(/\]\((CITATION\.cff|LICENSE-DATA\.md)\)/g,']('+blob+'.github/pages/books/$1)');
+  const files = {
+    'index.html':index, 'results.csv':csv, 'stats.json':JSON.stringify(stats,null,2)+'\n',
+    'lines.html':lines, 'trials.csv':study.csv, 'line-stats.json':summary, 'line-credits.txt':credits
+  };
   fs.mkdirSync(folder,{recursive:true});
   for (const entry of fs.readdirSync(folder,{withFileTypes:true})) {
     if (!entry.isFile() || !Object.hasOwn(files,entry.name)) {

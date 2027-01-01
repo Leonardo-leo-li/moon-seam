@@ -1,12 +1,16 @@
 # MoonSeam
 
-**[海报对照 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · **[336 页书页实验 · Book layouts](https://leonardo-leo-li.github.io/moon-seam/books/)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
+**[海报对照 · Interactive demo](https://leonardo-leo-li.github.io/moon-seam/)** · **[336 页书页实验 · Book layouts](https://leonardo-leo-li.github.io/moon-seam/books/)** · **[逐行加框 · Protect one line](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-5)** · [完整规划器 · Full planner](https://leonardo-leo-li.github.io/moon-seam/planner.html)
 
 MoonSeam 用 MoonBit 计算大幅海报在多张纸上的拼缝位置。标出要保护的区域，设置最多能多用几张纸，再比较拼缝会穿过哪里。
 
 **多用一张纸，反而切到更多文字行？** 打开 [045 号书页](https://leonardo-leo-li.github.io/moon-seam/books/#841-0-045)，保持长边 841 mm、余量 0 mm。用纸从 15 张增至 16 张，区域代价从 5 降到 4，拼缝穿过文字行框的次数却从 32 增至 58。
 
 在右图下方依次选 X = 113、293、473 mm。前两条竖缝各穿过一个计分区域和 28 个行框，第三条没有穿过行框。再加上横缝的 2 次，合计 58 次。换看 [004](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-004) 和 [027](https://leonardo-leo-li.github.io/moon-seam/books/#594-0-027)，同样少 1 分，行框穿越次数一个减少，一个增加。
+
+**只多保护一行，整页会怎样？** [给 045 的第 5 个行框加权](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-5)。两边都允许多用 2 张纸。用纸从 16 张降到 15 张，行框穿越从 58 次降到 31 次，但仍有 28 行受影响。原区域代价从 4 升到 5，新增框另计 1 分。换到 [069 的第 37 行](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-069-37)，选中行避开了拼缝，整页却从 37 次升到 70 次。
+
+[Explore the one-line comparison](https://leonardo-leo-li.github.io/moon-seam/books/lines.html#841-0-045-5). Keep the paper allowance fixed and add just one line rectangle to the original regions. Compare total crossings, distinct lines affected and sheets used. The selected line now participates in the optimization. [Method and limits](https://github.com/Leonardo-leo-li/moon-seam/blob/main/.github/pages/books/README.md#single-line-study).
 
 The MoonBit solver optimizes weighted region crossings. We separately count how often the resulting seams cross text-line rectangles.
 Explore both outcomes across 336 annotated pages in the browser. These are simulations.
